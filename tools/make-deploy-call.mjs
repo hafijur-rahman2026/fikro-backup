@@ -6,7 +6,7 @@ import fs from "node:fs"; import path from "node:path"; import zlib from "node:z
 const require = createRequire(import.meta.url);
 const { hash } = require(process.env.BLAKE3 || "blake3-wasm");
 const [project = "fikro-preview", branch = "main"] = process.argv.slice(2);
-const SITE = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../site");
+const SITE = process.env.SITE_DIR ? path.resolve(process.env.SITE_DIR) : path.resolve(path.dirname(new URL(import.meta.url).pathname), "../site");
 const TYPES = { html: "text/html", css: "text/css", js: "application/javascript", json: "application/json", webmanifest: "application/manifest+json", png: "image/png", svg: "image/svg+xml", webp: "image/webp", woff2: "font/woff2", txt: "text/plain" };
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
 const files = [], special = {};

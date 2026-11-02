@@ -7,9 +7,9 @@ compatibility_date = "2026-10-12"
 [[d1_databases]]
 binding = "DB"
 database_name = "fikro-preview-db"
-database_id = "REPLACE_WITH_D1_ID"   # filled in docs/DEPLOY.md after creation; not a secret
+database_id = "4db9243c-0f11-4974-9a7a-b0d42a84eec3"
 
 [vars]
 ACCESS_TEAM_DOMAIN = "hafijur00.cloudflareaccess.com"
 ALLOWED_EMAILS = "hafijur00@gmail.com"
-ACCESS_AUD = "REPLACE_WITH_ACCESS_AUD" # the Access app's audience tag; not a secret
+ACCESS_AUD = "b05dbe9d8a2a0bc97b75bbbe239911aaa7f8bef1d94252b73d949892d93f2789" # Access app "Fikro Preview" audience tag (public, not a secret)

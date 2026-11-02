@@ -46,3 +46,10 @@ Setup (Cloudflare connector needs D1 Write, Pages Write, Access: Apps and Polici
 The live deployment 479c8371 has `uses_functions: true`, but Cloudflare's API does not return Pages Function code
 (the script endpoints return 404) and the build log only says "Success". The front-end makes no `fetch()`/`/api` calls,
 so it was not used for data; most likely headers or middleware from Hark. 14.11 does not need it.
+
+## Preview as created (2 Nov 2026, ~10:30 PM Asia/Dhaka)
+- D1 `fikro-preview-db`: 4db9243c-0f11-4974-9a7a-b0d42a84eec3 (apac), tables `docs`, `snapshots`
+- Pages project `fikro-preview`: https://fikro-preview.pages.dev, deployments 4608e212 (placeholder used for the Access check) and c8b58078 (14.11)
+- Access app "Fikro Preview": d9cd0db7-2bf6-4139-83d4-4a88340dbd65, AUD b05dbe9d…2789, policy "Hafijur only (preview)" = hafijur00@gmail.com, One-time PIN, 30-day session
+- Scripts were run locally with `tools/cf-run.mjs <script>` using a custom API token in env `CLOUDFLARE_API_TOKEN_FIKRO` (D1 Edit, Pages Edit, Access Apps and Policies Edit). The token is not stored in the repo.
+- Unauthenticated check: `/`, `/api/sync`, `/api/sync/snapshots`, `/js/app.js`, `/sw.js` on both the project and deployment hostnames return 302 to hafijur00.cloudflareaccess.com.
