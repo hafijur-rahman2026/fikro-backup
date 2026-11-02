@@ -1,0 +1,44 @@
+// Repro: cloud already holds a doc from another device; a fresh desktop device adds tasks via the UI.
+import { spawn, execFileSync } from "node:child_process"; import fs from "node:fs"; import path from "node:path"; import { createRequire } from "node:module"; import { makeIssuer } from "./jwt.mjs";
+const require = createRequire(import.meta.url); const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const TMP = path.join(ROOT, "tests/.tmp-repro"); fs.rmSync(TMP, { recursive: true, force: true }); fs.mkdirSync(TMP, { recursive: true });
+const WR = process.env.WRANGLER || "wrangler", puppeteer = require(process.env.PUPPETEER || "puppeteer-core");
+const PORT = 8789, CERTS = 8798, BASE = "http://127.0.0.1:" + PORT, EMAIL = "tester@example.com", iss = makeIssuer();
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const certs = await iss.serve(CERTS);
+execFileSync(WR, ["d1", "execute", "fikro-preview-db", "--local", "--persist-to", TMP, "--file", path.join(ROOT, "schema.sql")], { cwd: ROOT, stdio: "pipe" });
+const dev = spawn(WR, ["pages", "dev", "site", "--port", String(PORT), "--ip", "127.0.0.1", "--persist-to", TMP, "--binding", "ACCESS_TEAM_DOMAIN=" + iss.team, "--binding", "ACCESS_AUD=" + iss.aud, "--binding", "ALLOWED_EMAILS=" + EMAIL, "--binding", "ACCESS_CERTS_URL=http://127.0.0.1:" + CERTS + "/certs"], { cwd: ROOT, stdio: "ignore" });
+for (let i = 0; i < 120; i++) { try { if ((await fetch(BASE + "/")).ok) break; } catch (e) {} await sleep(500); }
+const tok = iss.mint(EMAIL), H = { "cf-access-jwt-assertion": tok, "content-type": "application/json" };
+const docFile = process.env.DOC;
+if (docFile) { const r = await fetch(BASE + "/api/sync", { method: "PUT", headers: H, body: JSON.stringify({ baseVersion: 0, device: "phone", doc: JSON.parse(fs.readFileSync(docFile, "utf8")) }) }); console.log("seed cloud", r.status); }
+const browser = await puppeteer.launch({ executablePath: "/usr/bin/google-chrome", headless: "new", args: ["--no-sandbox"] });
+const [w, h] = (process.env.VP || "1366x768").split("x").map(Number);
+const page = await browser.newPage(); await page.setViewport({ width: w, height: h });
+await page.setCookie({ name: "CF_Authorization", value: tok, domain: "127.0.0.1", path: "/" });
+const log = []; page.on("pageerror", (e) => log.push("ERR " + e.message + " " + (e.stack || "").split("\n")[1]));
+page.on("console", (m) => log.push("console." + m.type() + " " + m.text()));
+await page.goto(BASE + "/", { waitUntil: "load" });
+await sleep(3000);
+const st = () => page.evaluate(() => ({ n: Fikro.state().tasks.length, status: Fikro.sync().status(), txt: Fikro.sync().text(), overlays: Fikro.overlays(), base: Fikro.sync().meta().base, dirty: Fikro.sync().meta().dirty }));
+console.log("after load", await st());
+await page.keyboard.press("Escape"); await sleep(300);
+const capVisible = await page.evaluate(() => { const e = document.getElementById("capInput"); const r = e.getBoundingClientRect(); return { w: r.width, h: r.height, vis: getComputedStyle(e).visibility, disp: getComputedStyle(e.closest("section,div") || e).display }; });
+console.log("capInput", capVisible);
+await page.click("#capInput"); await page.type("#capInput", "Repro cap Enter"); await page.keyboard.press("Enter"); await sleep(600);
+console.log("after cap Enter", await st(), await page.evaluate(() => Fikro.state().tasks.filter((t) => /Repro cap/.test(t.title)).length));
+const capBtn = await page.evaluate(() => { const f = document.getElementById("capInput").closest("form,div"); const b = f && f.querySelector("button"); return b ? b.id || b.className : null; });
+console.log("cap button", capBtn);
+await page.type("#capInput", "Repro cap button"); await page.click("#capGo"); await sleep(600);
+console.log("after cap button", await page.evaluate(() => Fikro.state().tasks.filter((t) => /Repro cap/.test(t.title)).length));
+await page.click("#fab"); await sleep(400);
+await page.type("#qInput", "Repro task by Enter"); await page.keyboard.press("Enter"); await sleep(500);
+console.log("after Enter", await st(), await page.evaluate(() => document.getElementById("qAdded").textContent));
+await page.type("#qInput", "Repro task by button"); await page.click("#qSave"); await sleep(500);
+console.log("after button", await st(), await page.evaluate(() => document.getElementById("qAdded").textContent));
+await page.keyboard.press("Escape"); await sleep(7000);
+console.log("after close+7s", await st());
+const r = await fetch(BASE + "/api/sync", { headers: H }); const j = await r.json();
+console.log("cloud version", j.version, "tasks", j.doc && j.doc.data.tasks.length, "has repro", j.doc && j.doc.data.tasks.filter((t) => /Repro/.test(t.title)).length);
+console.log(log.filter((l) => !/Failed to load resource/.test(l)).join("\n"));
+await browser.close(); dev.kill(); certs.close(); process.exit(0);
