@@ -8,3 +8,7 @@ Saved from the live app https://fikro.mdhafijurrahman.com (v14.10) on 2 Nov 2026
 - Live site: Cloudflare Pages project `fikro`, production deployment 479c8371 (13 Oct 2026).
 
 Backup only. Do not deploy from here without review.
+
+## Update 2 Nov 2026
+Work continues on branch `cloud-sync` (v14.11): clean source tree in `site/` (no Hark), automatic cloud sync
+(Cloudflare D1 behind Access), tests and deploy notes in `docs/DEPLOY.md`. Not live yet: the live app is still v14.10.
