@@ -1,0 +1,48 @@
+# Fikro 14.11: cloud sync, preview and go-live
+
+## How sync works
+- Fikro still saves on the device first (offline first). On a site that has `/api/sync`, changes go up about 2 s after each save,
+  and the latest copy is pulled when the app opens, when it gets focus, when the device is back online, and every 5 minutes.
+- One private cloud copy in D1 (`docs` row `main`), gzip, with a version number. A write must name the version it was based on,
+  or it gets 409 and the app pulls, merges and tries again.
+- Merge is per item, newest change wins. Change times live in a side table on each device (`fikro-sync-v1` in localStorage),
+  so item data is not altered; items without timestamps get one there (first sync uses the item's own `mod`/`updated`/`created`).
+  Deletions are remembered 90 days. The built-in sample data of a brand-new device is dropped when the cloud already has data.
+- Synced: tasks, notes, goals, projects, payments, lists, plans, Archive, Trash, the completion log, and name, salam, week start,
+  prayer, Asr, Hijri adjustment and quick links. Not synced: note images (stay on each device), theme/background/layout, lock.
+- Daily snapshot (Asia/Dhaka day) of the copy as it was before the day's first change, kept 30 days:
+  `GET /api/sync/snapshots`, `GET /api/sync/snapshot?day=YYYY-MM-DD`.
+- Security: the whole site is behind Cloudflare Access. `/api/*` also checks the Access JWT itself (RS256 signature against
+  `https://hafijur00.cloudflareaccess.com/cdn-cgi/access/certs`, audience = the app's AUD tag, issuer, expiry) and the email
+  against `ALLOWED_EMAILS`. PUT checks Origin. No secrets are stored anywhere.
+- Status is shown in Settings > Backup > Cloud sync, with "Sync now" and a per-device "Sync this device" switch.
+
+## Preview (new, separate from live)
+Resources (all free tier, all new):
+- D1 `fikro-preview-db`
+- Pages project `fikro-preview` (binding `DB`; vars `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, `ALLOWED_EMAILS=hafijur00@gmail.com`)
+- Access app "Fikro Preview" on `fikro-preview.pages.dev` and `*.fikro-preview.pages.dev`, allow hafijur00@gmail.com, One-time PIN
+
+Setup (Cloudflare connector needs D1 Write, Pages Write, Access: Apps and Policies Write):
+1. Run `tools/cf-setup-preview.js` in the connector's execute sandbox (creates the three resources; stops if they exist).
+2. Check that `https://fikro-preview.pages.dev/` redirects to `hafijur00.cloudflareaccess.com` (before any deploy).
+3. `node tools/make-deploy-call.mjs fikro-preview main > /tmp/deploy-call.js` and run it in the execute sandbox
+   (Direct Upload, same as `wrangler pages deploy site`). Or with wrangler: `wrangler pages deploy site --project-name fikro-preview`.
+4. Unauthenticated `curl -I https://fikro-preview.pages.dev/` and `/api/sync` must give 302 to the Access login.
+
+## Go live (only after Hafijur tests the preview and says OK)
+1. Back up first: in the live app (v14.10) on every device, Settings > Backup > Export .json. Keep the files.
+2. Make a new D1 for live (`fikro-db`) with `schema.sql`. Do not reuse the preview data.
+3. In the live Pages project `fikro`: add binding `DB` -> `fikro-db`, and vars `ACCESS_TEAM_DOMAIN=hafijur00.cloudflareaccess.com`,
+   `ACCESS_AUD=<AUD of the existing "Fikro" Access app>`, `ALLOWED_EMAILS=hafijur.scm@gmail.com,hafijur00@gmail.com,hafijur.rahman999@gmail.com`.
+   The existing Access app stays as it is.
+4. Deploy `site/` to project `fikro` (this replaces deployment 479c8371; it stays in the deployment list for rollback).
+5. Move device data: open Fikro on the device with the most data first, wait for "Synced just now" in Settings > Backup.
+   Then open it on each other device; each one uploads its own items and receives the rest (merge, nothing is replaced).
+   Check the counts on every device. If anything looks wrong, import the step-1 export (Merge).
+6. Rollback: Pages > fikro > Deployments > 479c8371 > Rollback. Device data stays on each device either way.
+
+## Old Pages Function (v14.10)
+The live deployment 479c8371 has `uses_functions: true`, but Cloudflare's API does not return Pages Function code
+(the script endpoints return 404) and the build log only says "Success". The front-end makes no `fetch()`/`/api` calls,
+so it was not used for data; most likely headers or middleware from Hark. 14.11 does not need it.

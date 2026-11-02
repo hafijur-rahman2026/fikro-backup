@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+    
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+    <title>Fikro</title>
+    <meta name="description" content="Fikro: Hafijur's personal command center for tasks, notes, reminders, payments, goals and plans.">
+    <meta name="theme-color" id="themeMeta" content="#121c2e">
+    <meta name="color-scheme" content="light dark">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Fikro">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
+    <link rel="icon" type="image/svg+xml" href="icons/fikro-g.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32-g.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16-g.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192-g.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-g.png">
+    <link rel="preload" href="fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin="">
+    <script>
+      // Apply the saved theme before first paint (no flash). Storage may be blocked (preview): ignore.
+      (function () {
+        try {
+          var t = localStorage.getItem("fikro-theme");
+          if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+          var dark = t === "dark" || (t !== "light" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
+          document.getElementById("themeMeta").setAttribute("content", dark ? "#1d1d1f" : "#f5f5f7");
+          // v4: accent colour + text size from saved settings (also before paint).
+          var s = JSON.parse(localStorage.getItem("fikro-settings") || "{}") || {};
+          if (/^(blue|purple|rose|orange|teal)$/.test(s.accent)) document.documentElement.setAttribute("data-accent", s.accent);
+          if (s.textSize === "s" || s.textSize === "l") document.documentElement.setAttribute("data-text", s.textSize);
+          // v6: Detailed layout + App Lock cover, both before first paint (no flash of content behind the lock).
+          if (s.layout === "detailed") document.documentElement.classList.add("is-detailed");
+          // v10: Hark style unless the photo look (Scenic) was chosen.
+          if (s.style !== "scenic") document.documentElement.classList.add("is-hark");
+          var lk = JSON.parse(localStorage.getItem("fikro-lock") || "{}") || {};
+          if (lk.on && lk.pin && lk.pin.hash) document.documentElement.classList.add("is-locked");
+        } catch (e) {}
+      })();
+    </script>
+    <style>
+      /* Self-hosted Geist (SIL OFL 1.1, see fonts/OFL.txt). Falls back to system fonts. */
+      @font-face { font-family: "Geist"; src: url("fonts/Geist-Variable.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+    </style>
+    <link rel="stylesheet" href="css/hark.css">
+    <link rel="stylesheet" href="css/app.css">
+  </head>
+  <body>
+    <div class="x-bgfx" id="bgfx" aria-hidden="true"><div class="x-bgfx__img"></div><div class="x-bgfx__img"></div><div class="x-bgfx__shade"></div></div>
+    <div class="x-app" id="app">
+      <div class="x-banner" id="banner" role="status" hidden="">
+        <p>Preview mode: this browser blocks storage, so changes last only until you close the page. Export a backup in Settings to keep them.</p>
+        <button type="button" id="bannerX" aria-label="Dismiss notice">✕</button>
+      </div>
+
+      <main id="views">
+        <!-- ===== TODAY ===== -->
+        <section class="x-view x-view--hero" id="vToday" role="tabpanel" aria-labelledby="subToday">
+          <header class="x-hero x-scenic x-scenic--hero" id="hero">
+            <div class="x-scenic__img"></div><div class="x-scenic__img"></div><div class="x-scenic__shade"></div>
+            <div class="x-scenic__bar">
+              <p class="x-brand"><img class="x-logo" src="icons/icon-192-g.png" alt="" width="512" height="512" style="border-radius:22%;object-fit:cover"><span>FIKRO</span><span class="x-ver js-ver" aria-label="Version">v14.11</span></p><span class="grow"></span><button class="x-icon js-done" type="button" aria-label="Completed"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"></circle><path d="M8.2 12.3l2.6 2.6 5-5.2"></path></svg></button><button class="x-icon js-search" type="button" aria-label="Search (/)"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"></circle><path d="M20 20l-4.2-4.2"></path></svg></button>
+              <button class="x-icon js-brief" type="button" aria-label="Morning brief"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21M5.6 5.6l1.1 1.1M17.3 17.3l1.1 1.1M5.6 18.4l1.1-1.1M17.3 6.7l1.1-1.1"></path></svg></button><button class="x-icon js-help" type="button" aria-label="Help"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8 1c0 1.7-2.4 2.2-2.4 3.7"></path><path d="M12 17.2h.01"></path></svg></button><button class="x-icon js-settings" type="button" aria-label="Settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.8 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.8-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3.2 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.8 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.8H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg></button>
+            </div>
+            <div class="x-scenic__txt">
+              <h1 id="greet"></h1>
+              <p class="x-greet-sub" id="greetSub"></p>
+              <p class="x-date" id="todayDate"></p>
+              <p class="x-herostats" id="heroStats" aria-live="polite"></p>
+            </div>
+          </header>
+          <div class="x-subslot"><div class="x-subnav" id="subNav">
+            <div class="x-seg x-seg--sub" role="tablist" aria-label="Tasks views"><button type="button" role="tab" id="subToday" data-sub="today" aria-controls="vToday" aria-selected="true" tabindex="0">Today</button><button type="button" role="tab" id="subUpcoming" data-sub="upcoming" aria-controls="vUpcoming" aria-selected="false" tabindex="-1">Upcoming</button><button type="button" role="tab" id="subAll" data-sub="tasks" aria-controls="vTasks" aria-selected="false" tabindex="-1">All</button><button type="button" role="tab" id="subPlan" data-sub="plan" aria-controls="vPlan" aria-selected="false" tabindex="-1">Plan</button></div>
+            <div class="x-chips x-pinchips" id="pinChips" role="group" aria-label="Pinned filters" hidden=""></div>
+          </div></div>
+          <div class="x-card x-herocard x-detail">
+            <button class="x-quote" id="quote" type="button" aria-label="Motivation. Tap for another."></button>
+            <div class="x-stats">
+              <div class="x-ring" role="img" id="ringWrap" aria-label="Today's progress">
+                <svg viewBox="0 0 72 72" aria-hidden="true"><circle class="bg" cx="36" cy="36" r="30"></circle><circle class="fg" id="ring" cx="36" cy="36" r="30" stroke-dasharray="188.5" stroke-dashoffset="188.5"></circle></svg>
+                <span id="ringTxt">0/0</span>
+              </div>
+              <div class="x-stat"><b id="streak">0</b><span id="streakLbl">day streak</span></div>
+              <div class="x-stat"><b id="doneToday">0</b><span>done today</span></div>
+            </div>
+          </div>
+
+          <button class="x-hsearch js-search" type="button" title="Search everything (/ or Ctrl K)"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"></circle><path d="M20 20l-4.2-4.2"></path></svg><span>Search tasks, notes, goals…</span><kbd>/</kbd></button>
+          <div class="x-install" id="installBar" role="region" aria-label="Install Fikro">
+            <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB5MT0iMSIgeDI9IjEiIHkyPSIwIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMwQjZCNDciLz48c3RvcCBvZmZzZXQ9Ii40NSIgc3RvcC1jb2xvcj0iIzBGN0I1MyIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzE0QTA4RSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxyZWN0IHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiByeD0iMTE2IiBmaWxsPSJ1cmwoI2cpIi8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjU2IDI1Nikgc2NhbGUoMS4wKSB0cmFuc2xhdGUoLTI5MiAtMjQ1KSI+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjM0IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0yMzQgMzAwIFYyMDYgQzIzNCAxNzYgMjQ2IDE1NiAyNjQgMTM2IEwyOTAgMTA2IEwzMTYgMTM4IEwzNDggOTggTDM5OCAxNjAiLz48cGF0aCBkPSJNMTg2IDIyNiBIMzAwIi8+PHBhdGggZD0iTTIzNCAzMDAgVjM5MiBMMzM0IDI5MiIvPjwvZz48Y2lyY2xlIGN4PSIxOTYiIGN5PSIxMjQiIHI9IjI1IiBmaWxsPSIjZmZmIi8+PC9nPjwvc3ZnPg==" width="36" height="36" alt="">
+            <p><b>Install Fikro</b>Full screen, offline, one tap from your home screen.</p>
+            <button class="x-go" type="button" id="installGo">Install</button>
+            <button class="x-ins__x" type="button" id="installX" aria-label="Not now">✕</button>
+          </div>
+          <div class="x-cap">
+            <div class="x-cap__row">
+              <input id="capInput" aria-label="Quick add to today" placeholder="Add to today…" autocomplete="off" enterkeyhint="done" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="capSugL">
+              <button class="x-go x-go--round" id="capGo" type="button" aria-label="Add task"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"></path></svg></button>
+              <button class="x-mic" id="capMic" type="button" aria-label="Voice input" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"></path></svg></button>
+            </div>
+            <div class="x-parsed" id="capChips" aria-live="polite"></div>
+            <div class="x-sug" id="capSug" hidden=""></div>
+          </div>
+
+          <button class="x-inboxchip" type="button" id="inboxChip" hidden=""></button>
+          <ul class="x-insights x-noswipe" id="insights" aria-label="Insights"></ul>
+          <div class="x-glance" id="glance">
+          <div class="x-next" id="nextUp" hidden=""></div>
+          <div class="x-deen" id="deenLine" role="note"><span class="x-deen__ic" aria-hidden="true"><svg viewBox="0 0 24 24" class="x-ic" aria-hidden="true" focusable="false" data-ic="pray"><path d="M5 21v-9a7 7 0 0 1 14 0v9M3 21h18M12 5V2.5M10 21v-4a2 2 0 0 1 4 0v4"></path></svg></span><span class="x-deen__tx"><b>Next: Fajr 4:48 am (tomorrow)</b><small>Isha was 6:36 pm</small></span><span class="x-deen__tz"></span></div>
+          <button type="button" class="x-billline" id="billLine"><span class="x-deen__ic" aria-hidden="true"><svg viewBox="0 0 24 24" class="x-ic" aria-hidden="true" focusable="false" data-ic="card"><path d="M5.5 5h13A2.5 2.5 0 0 1 21 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5v-9A2.5 2.5 0 0 1 5.5 5zM3 10h18M7 15h3"></path></svg></span><span class="x-deen__tx"><b></b><small></small></span></button>
+          </div>
+
+          <section class="x-sec" aria-labelledby="hFocus">
+            <h2 class="x-sec__h"><b id="hFocus"><svg viewBox="0 0 24 24" class="x-ic" aria-hidden="true" focusable="false" data-ic="star"><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"></path></svg>Top 3 focus</b><span class="n" id="focusN"></span></h2>
+            <ul class="x-list js-tasks" id="focusList"></ul>
+          </section>
+          <section class="x-sec x-sec--late" id="secOverdue" aria-labelledby="hOver">
+            <h2 class="x-sec__h"><b id="hOver">Overdue</b><span class="n" id="overN"></span></h2>
+            <ul class="x-list js-tasks" id="overList"></ul>
+          </section>
+          <section class="x-sec" aria-labelledby="hToday">
+            <h2 class="x-sec__h"><b id="hToday">Today</b><span class="n" id="todayN"></span></h2>
+            <ul class="x-list js-tasks" id="todayList"></ul>
+          </section>
+          <section class="x-sec x-detail" aria-labelledby="hWeek">
+            <h2 class="x-sec__h"><b id="hWeek">This week</b></h2>
+            <div class="x-card" id="weekStats"></div>
+          </section>
+          <div id="nudge"></div>
+          <div class="x-planstrip x-sec" id="planStrip" aria-label="This week's focus and goals"></div>
+          <nav class="x-qlinks x-sec" id="quickLinks" aria-label="Pinned links"></nav>
+          <button class="x-shutdown x-sec" type="button" id="shutdownCta"><span aria-hidden="true"><svg viewBox="0 0 24 24" class="x-ic" aria-hidden="true" focusable="false" data-ic="moon"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"></path></svg></span><span><b>Shut down the day</b><small>Review, roll over, pick tomorrow's top 3</small></span></button>
+        </section>
+
+        <!-- ===== UPCOMING (v7) ===== -->
+        <section class="x-view x-view--scenic" id="vUpcoming" role="tabpanel" aria-labelledby="subUpcoming" hidden="">
+          <header class="x-head x-scenic x-scenic--slim">
+            <div class="x-scenic__img"></div><div class="x-scenic__img"></div><div class="x-scenic__shade"></div>
+            <h1>Upcoming</h1><small id="upCount"></small>
+            <button class="x-icon js-search" type="button" aria-label="Search (/)"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"></circle><path d="M20 20l-4.2-4.2"></path></svg></button><button class="x-icon js-settings" type="button" aria-label="Settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.8 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.8-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3.2 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.8 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.8H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg></button>
+          </header>
+          <div class="x-subslot"></div>
+          <div id="upGroups"></div>
+        </section>
+
+        <!-- ===== ALL TASKS ===== -->
+        <section class="x-view x-view--scenic" id="vTasks" role="tabpanel" aria-labelledby="subAll" hidden="">
+          <header class="x-head x-scenic x-scenic--slim">
+            <div class="x-scenic__img"></div><div class="x-scenic__img"></div><div class="x-scenic__shade"></div>
+            
+            <h1>All tasks</h1><small id="tasksCount"></small>
+            <button class="x-icon js-search" type="button" aria-label="Search (/)"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"></circle><path d="M20 20l-4.2-4.2"></path></svg></button><button class="x-icon js-settings" type="button" aria-label="Settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.8 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.8-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3.2 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.8 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.8H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg></button>
+          </header>
+          <div class="x-subslot"></div>
+          <div class="x-seg x-seg--sm" id="tView" role="group" aria-label="Task view"><button type="button" data-v="list" aria-pressed="true">By date</button><button type="button" data-v="priority" aria-pressed="false">By priority</button><button type="button" data-v="matrix" aria-pressed="false">Matrix</button></div>
+          <input class="x-search" id="tSearch" type="search" placeholder="Filter tasks" aria-label="Filter tasks" autocomplete="off">
+          <div class="x-chips x-filterrow"><div class="x-chips--pri" id="priFilters" role="group" aria-label="Filter by priority"><button class="x-chip x-chip--p1" type="button" data-p="p1" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"></path></svg>P1 Urgent</button><button class="x-chip x-chip--p2" type="button" data-p="p2" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"></path></svg>P2 High</button><button class="x-chip x-chip--p3" type="button" data-p="p3" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"></path></svg>P3 Normal</button><button class="x-chip x-chip--p4" type="button" data-p="p4" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"></path></svg>P4 Low</button></div><span class="x-fsep" aria-hidden="true"></span><div id="catFilters" role="group" aria-label="Filter by category"><button class="x-chip" type="button" data-c="" aria-pressed="true">All</button><button class="x-chip x-c--family" type="button" data-c="Family" aria-pressed="false"><i class="d"></i>Family</button><button class="x-chip x-c--personal" type="button" data-c="Personal" aria-pressed="false"><i class="d"></i>Personal</button><button class="x-chip x-c--work" type="button" data-c="Work" aria-pressed="false"><i class="d"></i>Work</button><button class="x-chip x-c--deen" type="button" data-c="Deen" aria-pressed="false"><i class="d"></i>Deen</button><button class="x-chip x-c--health" type="button" data-c="Health" aria-pressed="false"><i class="d"></i>Health</button><button class="x-chip x-c--learning" type="button" data-c="Learning" aria-pressed="false"><i class="d"></i>Learning</button><button class="x-chip x-c--finance" type="button" data-c="Finance" aria-pressed="false"><i class="d"></i>Finance</button><button class="x-chip x-c--misc" type="button" data-c="Misc" aria-pressed="false"><i class="d"></i>Misc</button></div></div>
+          <div class="x-pinrow"><button type="button" class="x-link" id="pinFilter" aria-pressed="false" hidden=""></button></div>
+          <div class="x-tip" id="swipeTip" hidden="">
+            <p>👉 Swipe right to complete, 👈 left to delete. Hold or drag ⋮⋮ to reorder. Tap a task to edit.</p>
+            <button class="x-link" type="button" id="tipX">Got it</button>
+          </div>
+          <div id="taskGroups"></div>
+          <details class="x-done-sec x-sec" id="doneSec">
+            <summary><svg class="i chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"></path></svg><b>Completed <span id="doneN">0</span></b></summary>
+            <div class="x-done-acts"><button class="x-link" type="button" id="clearDone">Archive completed</button></div>
+            <ul class="x-list js-tasks" id="doneList"></ul>
+          </details>
+        </section>
+
+        <!-- ===== PLAN ===== -->
+        <section class="x-view x-view--scenic" id="vPlan" role="tabpanel" aria-labelledby="subPlan" hidden="">
+          <header class="x-head x-scenic x-scenic--slim">
+            <div class="x-scenic__img"></div><div class="x-scenic__img"></div><div class="x-scenic__shade"></div>
+            <h1>Plan</h1><small id="planCount"></small>
+            <button class="x-icon js-search" type="button" aria-label="Search (/)"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"></circle><path d="M20 20l-4.2-4.2"></path></svg></button><button class="x-icon js-settings" type="button" aria-label="Settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.8 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.8-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3.2 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.8 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.8H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg></button>
+          </header>
+          <div class="x-subslot"></div>
+          <div class="x-seg" id="planSeg" role="group" aria-label="Plan section">
+            <button type="button" data-s="planner" aria-pressed="true">Planner</button><button type="button" data-s="goals" aria-pressed="false">Goals</button><button type="button" data-s="projects" aria-pressed="false">Projects</button>
+          </div>
+          <div id="planWrap"></div>
+        </section>
+
+        <!-- ===== NOTES ===== -->
+        <section class="x-view x-view--scenic" id="vNotes" role="tabpanel" aria-labelledby="tabNotes" hidden="">
+          <header class="x-head x-scenic x-scenic--slim">
+            <div class="x-scenic__img"></div><div class="x-scenic__img"></div><div class="x-scenic__shade"></div>
+            
+            <h1>Notes</h1><small id="notesCount"></small>
+            <button class="x-icon js-search" type="button" aria-label="Search (/)"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"></circle><path d="M20 20l-4.2-4.2"></path></svg></button><button class="x-icon js-settings" type="button" aria-label="Settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.8 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.8-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3.2 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.8 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.8H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg></button>
+          </header>
+          <input class="x-search" id="search" type="search" placeholder="Filter notes (try “meeting”, “#label”, “photo”)" aria-label="Filter notes" autocomplete="off">
+          <div id="notesWrap"></div>
+        </section>
+
+        <!-- ===== REMINDERS (v7) ===== -->
+        <section class="x-view x-view--scenic" id="vRem" role="tabpanel" aria-labelledby="tabRem" hidden="">
+          <header class="x-head x-scenic x-scenic--slim">
+            <div class="x-scenic__img"></div><div class="x-scenic__img"></div><div class="x-scenic__shade"></div>
+            <h1>Reminders</h1><small id="remCount"></small>
+            <button class="x-icon js-search" type="button" aria-label="Search (/)"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"></circle><path d="M20 20l-4.2-4.2"></path></svg></button><button class="x-icon js-settings" type="button" aria-label="Settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.8 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.8-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3.2 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.8 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.8H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg></button>
+          </header>
+          <div id="remWrap"></div>
+        </section>
+
+        <!-- ===== LISTS (v11) ===== -->
+        <section class="x-view x-view--scenic" id="vLists" role="tabpanel" aria-labelledby="tabLists" hidden="">
+          <header class="x-head x-scenic x-scenic--slim">
+            <div class="x-scenic__img"></div><div class="x-scenic__img"></div><div class="x-scenic__shade"></div>
+            <h1>Lists</h1><small id="listCount"></small>
+            <button class="x-icon js-search" type="button" aria-label="Search (/)"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"></circle><path d="M20 20l-4.2-4.2"></path></svg></button><button class="x-icon js-settings" type="button" aria-label="Settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.8 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.8-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3.2 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.8 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.8H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg></button>
+          </header>
+          <div id="listWrap" data-noi18n=""></div>
+        </section>
+      </main>
+
+      <button class="x-fab" id="fab" type="button" aria-label="New task"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"></path></svg></button>
+
+      <nav class="x-nav" aria-label="Sections">
+        <div class="x-nav__in" role="tablist">
+          <button role="tab" id="tabTasks" data-sec="tasks" aria-controls="vToday" aria-selected="true"><i class="badge" id="lateBadge" data-n="1"><svg class="i" viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"></path><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"></path></svg></i>Tasks</button>
+          <button role="tab" id="tabNotes" data-sec="notes" aria-controls="vNotes" aria-selected="false"><i><svg class="i" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path><path d="M14 3v6h6M8 13h8M8 17h5"></path></svg></i>Notes</button>
+          <button role="tab" id="tabRem" data-sec="reminders" aria-controls="vRem" aria-selected="false"><i class="badge" id="billBadge" data-n="0"><svg class="i" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"></path><path d="M10 20.5a2 2 0 0 0 4 0"></path></svg></i>Reminders</button>
+          <button role="tab" id="tabLists" data-sec="lists" aria-controls="vLists" aria-selected="false"><i><svg class="i" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"></path><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"></path></svg></i>Lists</button>
+        </div>
+      </nav>
+    </div>
+
+    <div class="x-scrim" id="scrim"></div>
+
+    <!-- ===== QUICK ADD (task / note) ===== -->
+    <div class="x-sheet" id="addSheet" role="dialog" aria-modal="true" aria-label="Add" hidden="">
+      <div class="x-grab"></div>
+      <div class="x-seg" role="group" aria-label="Add a task or a note">
+        <button type="button" id="mTask" aria-pressed="true">Task</button>
+        <button type="button" id="mNote" aria-pressed="false">Note</button>
+      </div>
+      <div id="addTask">
+        <div class="x-smart">
+          <label class="sr" for="qInput">New task</label>
+          <input id="qInput" placeholder="Call Abba tomorrow 5pm #family !" autocomplete="off" enterkeyhint="enter" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="qSugL">
+          <button class="x-go" id="qSave" type="button">Add</button>
+        </div>
+        <div class="x-parsed" id="qChips" aria-live="polite"></div>
+        <div class="x-sug" id="qSug" hidden=""></div>
+        <p class="x-added" id="qAdded" role="status"></p>
+        <details class="x-adv" id="qMore">
+          <summary><svg class="i chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"></path></svg>More options</summary>
+          <div class="x-row2">
+            <label class="x-field"><span>Date</span><input class="x-input" type="date" id="qDue"></label>
+            <label class="x-field"><span>Time</span><input class="x-input" type="time" id="qTime"></label>
+          </div>
+          <div class="x-row2">
+            <label class="x-field"><span>Category</span><select class="x-input" id="qTag"><option value="">Auto (Misc)</option><option>Family</option><option>Personal</option><option>Work</option><option>Deen</option><option>Health</option><option>Learning</option><option>Finance</option><option>Misc</option></select></label>
+            <label class="x-field"><span>Repeat</span><select class="x-input" id="qRec"><option value="">Auto</option><option value="none">Never</option><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select></label>
+          </div>
+          <div class="x-field"><span>Priority</span>
+            <div class="x-seg" id="qPri" role="group" aria-label="Priority">
+              <button type="button" data-p="" aria-pressed="true">Auto</button><button type="button" data-p="p1" aria-pressed="false">P1</button><button type="button" data-p="p2" aria-pressed="false">P2</button><button type="button" data-p="p3" aria-pressed="false">P3</button><button type="button" data-p="p4" aria-pressed="false">P4</button>
+            </div>
+          </div>
+        </details>
+        <p class="x-hint">Shortcuts: <code>today</code> <code>tomorrow</code> <code>fri</code> <code>20 oct</code> <code>5pm</code> <code>#work</code> <code>+Project</code> <code>every fri</code> · priority <code>!1</code>–<code>!4</code>, <code>!</code> high, <code>!!</code> urgent, <code>!!!</code> urgent + Top 3. No date and no category? It waits in the Inbox. Enter adds and keeps this open.</p>
+      </div>
+      <div id="addNote" hidden="">
+        <label class="sr" for="nqText">Quick note</label>
+        <textarea class="x-qnote" id="nqText" placeholder="Jot a quick note… (first line becomes the title)"></textarea>
+        <div class="x-btns" style="margin: 10px 0 16px"><button class="x-go" id="nqSave" type="button">Save note</button><span class="x-added" id="nqAdded" role="status"></span></div>
+        <p class="x-hint">Or start from a template</p>
+        <div class="x-tpls" id="tpls"><button class="x-tpl" type="button" data-t="blank" style="background:var(--x-yellow)"><b>Blank</b><span>Empty page</span></button><button class="x-tpl" type="button" data-t="check" style="background:var(--x-mint)"><b>Checklist</b><span>Tick items off</span></button><button class="x-tpl" type="button" data-t="meet" style="background:var(--x-blue)"><b>Meeting</b><span>Agenda, notes, actions</span></button><button class="x-tpl" type="button" data-t="journal" style="background:var(--x-lilac)"><b>Daily reflection</b><span>Gratitude, wins, tomorrow</span></button></div>
+      </div>
+    </div>
+
+    <!-- ===== EDIT TASK ===== -->
+    <div class="x-sheet" id="taskSheet" role="dialog" aria-modal="true" aria-labelledby="tsH" hidden="">
+      <div class="x-grab"></div>
+      <h2 id="tsH">Edit task</h2>
+      <label class="x-field"><span>Title</span><input class="x-input" id="eTitle" autocomplete="off"></label>
+      <div class="x-field"><span>Steps <b id="eSubN"></b></span>
+        <ul class="x-subs" id="eSubs"></ul>
+        <div class="x-subadd"><input class="x-input" id="eSubIn" placeholder="Add a step… (paste a list to add many)" autocomplete="off" enterkeyhint="enter" aria-label="Add a step"><button class="x-btn2" type="button" id="eSubAdd">Add</button></div>
+      </div>
+      <div class="x-row2">
+        <label class="x-field"><span>Due date</span><input class="x-input" type="date" id="eDue"></label>
+        <label class="x-field"><span>Time (reminder)</span><input class="x-input" type="time" id="eTime"></label>
+      </div>
+      <div class="x-remind" id="eRemind" hidden="">
+        <label class="x-field"><span>Remind me</span><select class="x-input" id="eLead"><option value="0">At the time</option><option value="5">5 min before</option><option value="15">15 min before</option><option value="30">30 min before</option><option value="60">1 hour before</option></select></label>
+        <div class="x-btns"><a class="x-btn2" id="eGcal" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" class="x-ic" aria-hidden="true" focusable="false" data-ic="cal"><path d="M6 5h12a2.5 2.5 0 0 1 2.5 2.5V18a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 18V7.5A2.5 2.5 0 0 1 6 5zM3.5 10h17M8 3v4M16 3v4"></path></svg>Add to Google Calendar</a><button class="x-btn2" id="eIcs" type="button">Download .ics</button></div>
+        <p class="x-hint">Fikro alerts you while it's open. A calendar event reminds you even when Fikro is closed.</p>
+      </div>
+      <p class="x-hint" id="eTimeHint">Set a time to get a reminder and add it to your calendar.</p>
+      <div class="x-row2">
+        <label class="x-field"><span>Category</span><select class="x-input" id="eTag"><option>Family</option><option>Personal</option><option>Work</option><option>Deen</option><option>Health</option><option>Learning</option><option>Finance</option><option>Misc</option></select></label>
+        <label class="x-field"><span>Repeat</span><select class="x-input" id="eRec"><option value="">Never</option><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select></label>
+      </div>
+      <div class="x-field"><span>Priority</span>
+        <div class="x-seg" id="ePri" role="group" aria-label="Priority">
+          <button type="button" data-p="p1" aria-pressed="false" aria-label="P1 Urgent">P1 Urgent</button><button type="button" data-p="p2" aria-pressed="false" aria-label="P2 High">P2 High</button><button type="button" data-p="p3" aria-pressed="true" aria-label="P3 Normal">P3</button><button type="button" data-p="p4" aria-pressed="false" aria-label="P4 Low">P4 Low</button>
+        </div>
+      </div>
+      <label class="x-toggle"><span><svg viewBox="0 0 24 24" class="x-ic" aria-hidden="true" focusable="false" data-ic="star"><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"></path></svg>In Top 3 focus</span><input type="checkbox" id="eFocus"></label>
+      <label class="x-toggle"><span><svg viewBox="0 0 24 24" class="x-ic" aria-hidden="true" focusable="false" data-ic="pin"><path d="M9 3.5h6l-1 5.5 3 3H7l3-3zM12 15v6"></path></svg>Pin to the top of its list</span><input type="checkbox" id="ePin"></label>
+      <label class="x-field"><span>Notes</span><textarea class="x-input" id="eNotes" placeholder="Details, links, numbers…"></textarea></label>
+      <div class="x-row2">
+        <label class="x-field"><span>Project</span><select class="x-input" id="eProj"></select></label>
+        <label class="x-field"><span>Goal</span><select class="x-input" id="eGoal"></select></label>
+      </div>
+      <div class="x-btns">
+        <button class="x-go" id="eSave" type="button">Save</button>
+        <button class="x-btn2" id="eCancel" type="button">Cancel</button>
+        <button class="x-btn2" id="eArch" type="button">Archive</button>
+        <button class="x-btn2 x-btn2--danger" id="eDel" type="button">Delete</button>
+      </div>
+    </div>
+
+    <!-- ===== SETTINGS ===== -->
+    <div class="x-sheet" id="settings" role="dialog" aria-modal="true" aria-labelledby="setH" hidden="">
+      <div class="x-grab"></div>
+      <h2 id="setH">Settings</h2>
+      <button class="x-help-row js-help" type="button"><span class="x-help__ic"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8 1c0 1.7-2.4 2.2-2.4 3.7"></path><path d="M12 17.2h.01"></path></svg></span><b>Help &amp; guide<small>How every part of Fikro works</small></b><svg class="i chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
+      <p class="x-verline" data-noi18n=""><span class="js-verfull">Fikro version 14.10 · updated 13 Oct 2026</span></p>
+      <div class="x-btns x-binbtns"><button class="x-btn2" type="button" id="sArchiveBtn"><svg viewBox="0 0 24 24" class="x-ic" aria-hidden="true" focusable="false" data-ic="archive"><path d="M4.5 4h15A1.5 1.5 0 0 1 21 5.5v2A1.5 1.5 0 0 1 19.5 9h-15A1.5 1.5 0 0 1 3 7.5v-2A1.5 1.5 0 0 1 4.5 4zM5 9v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"></path></svg>Archive</button><button class="x-btn2" type="button" id="sTrashBtn"><svg viewBox="0 0 24 24" class="x-ic" aria-hidden="true" focusable="false" data-ic="trash"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13a1.5 1.5 0 0 0 1.5 1.5h7A1.5 1.5 0 0 0 17 20l1-13M9 7V4h6v3"></path></svg>Trash</button></div>
+      <section class="x-setsec" aria-labelledby="hAppear">
+        <h3 class="x-subh" id="hAppear">Appearance</h3>
+        <div class="x-field"><span data-noi18n="">Language · ভাষা</span>
+          <div class="x-seg" id="sLang" role="group" aria-label="Language · ভাষা" data-noi18n=""><button type="button" data-v="en" lang="en">English</button><button type="button" data-v="bn" lang="bn">বাংলা</button></div>
+        </div>
+        <div class="x-field"><span>Style</span>
+          <div class="x-seg" id="sStyle" role="group" aria-label="Style"><button type="button" data-v="hark">Hark</button><button type="button" data-v="scenic">Scenic</button></div>
+          <p class="x-hint" id="sStyleHint" style="margin-top:0"></p>
+        </div>
+        <div class="x-field"><span>Theme</span>
+          <div class="x-seg" id="sTheme" role="group" aria-label="Theme"><button type="button" data-v="system">System</button><button type="button" data-v="light">Light</button><button type="button" data-v="dark">Dark</button></div>
+        </div>
+        <div class="x-field x-scene-only"><span>Background</span>
+          <div class="x-seg" id="sBgMode" role="group" aria-label="Background"><button type="button" data-v="auto">Auto by time</button><button type="button" data-v="fixed">Fixed scene</button><button type="button" data-v="off">Off</button></div>
+          <div class="x-scenes" id="sScenes" role="group" aria-label="Pick a fixed scene"><button type="button" class="x-scene" data-v="dawn" aria-pressed="false" style="background-image:url(data:image/webp;base64,UklGRgYEAABXRUJQVlA4IPoDAACQGwCdASpfAKsAPsFapU0npSOiKjMaqPAYCWVt6zAM65Epf0GbsmzdOWKjWStYNy9H/9rioIY0GRhNNby5/8Oamb07S+HAPBPMiHV46skhltPwssvOQDM/buu8RVpnCyE8O217d69RbQumqCRZwinybhZ4Cpp7ohF51OeftfJ8kswKew4awTzy1e/z6Xs7J9iczHk+hGBqIA+QAu6bDfRQecNFxXOcJUWyaGQEc+pNsuKRJ+6/uK3qtW2bE0143p9YrUPqSrSkbesT99IIM6cYTzDIPyQriSSXW3NZYmdlpsDi/qAAAP7vSbjc5sA5j3oYBV97G0Hp5S+glMx4LfBoP99Pdn8INjqXDim8P3pQVd4Uqy6f3GYpJfF9GjCXkf/WnZ6A6G4TvFpTRJx3kUP8/VHYdMqbNEhUlSbgeHhpfS/jsBY63YMQn08/eKp0aXrGrQb7PlnuuBsiQ4qJgWDgBxI/S4m+Nbfx6Ip6MAWldEcsaCpjT2I4RhVi5Y+f1DQglWHSVy9SDEi6WvYlKJEmxbq0kZryIpqfN95Q69XivOBTkJZfc0E6J6KwssgREPqthAOAC+Ag9OlDvKlg7BMeIMklptv4MPuG0wr7foqe+sRzDZ2pe2Gkj2ivh4Hj1e+Joqz0sWF+VkRE0ukNKcAEkwI9bfBBfa2H2WYp5bHU11YkRSombMT1idO4Guro3kyRobmmZdKAmSWmuky39rvFk8C+TQGf2SsQ3hnqZwxDyxQASgGnwCJt78Col1Gb0541OLR4nHKhqfGf2VEOWol7URktqWyUnHKu82BiL25WAbwhTJmkYae/+B1oskHHpYntelWN5M0uysav8TfjjDJq7Yt5tQN02jH2rTzCgfRv1lL0ptVaNpryWLefelAJpw331JssTYSCUKzsb2WhLjnymSkmfo/Um4TTcUTYNpaeHeOsUKljja7a7GPxBov0CGqgLQnzc5JFaRm2pUtOITT/XbkCcchhsSjJ2bL4TvKRCJo+ayRRTnOUPCokTUMklNJEeKR00lFA3i4ur1/xVsOu0lDi6/Ce8EdiFG3uaaRXtUFDw0NUeqfCXl6XgG34LeKvJoaE/BH4PKlYM7rLD+pk6CozEhQvZs4cypFUjC/daHsoI0BFEKiDcTPJAePIPYr9QLehoqrWkqxNKElVn3sapE0SQQMuI+DyE2gaMBffHAdz5czy5xc9e/l+qTuWbmtN7VJD/Fzwf+wOUniWEybWrStqd1CUJnaa3vJXJ7F8eOKBqGFHugiecLakz4JzJ/MbM5Hy53FeBXxCpLrSQddWaD7pK4eD4ipkK4CEOHJQtjLhHxgcxICWf5xssiE5DRy7Y8xSNjUwAAAA)"><span>Dawn</span></button><button type="button" class="x-scene" data-v="morning" aria-pressed="false" style="background-image:url(data:image/webp;base64,UklGRmQKAABXRUJQVlA4IFgKAAAQKgCdASpfAKsAPsFQnUqnpKyzMHpawmAYCWIAwcRDFIbVeplJLxxs+sI3pQ3DvPQ6ctKWdKvmtCLtN7LvZPLmBiMmWU5y/jxffv/dT6y+x5TyQ0CuDBL//////xPvS/////zV7BhN1+nc12mim/fuOvBUINGP4sqoOtDViHDDSRqQVcMlfCFVlswNqNl38fhkaOfSnJtyRZa7xvjh2NATW4qOebdd8OtpF1wROeb87v4SR2tKudCxg+ZWAzzf3rvOBEYQC05I6jwP17q8swmSjxWvE58dV4p51yJ36BCozFw4eBicCmIAdovs6Q47M5UEgLau2lCBWsQJjd/1hghaUH0kz17hLDBYEpl6+hqLOI/FpO3WUmrR21UMasPeGt7kdlmSm6cIz67YHVIC4YhXmSWo1FkOViYrK+5tLkyUvKPE3N4jqOf/eU+MS9K9EeSW2hVhcUt+hPgA/u0gacJuCv/8zR2G4O78f/z8z8L/DD+DMguyO3QjdKGw/3b4wWGnt6i1ieoPaiwv+Knx/S5aIoB4pY0bEWFFqkJIrUIgSQPr+JMHJNxGNm0Zb/jPhCNHi0Ln/XCc+45YozUeiKjsfs7t4o49uxOP5nbrwMYPpueBPCYK/726u5Tn6nfhKBAGBwFf/5O5yoXtXccVY/LU/1MzP+gQwQrnE3PA+2JQ6witYj5xmYiu3uhfOe41xJr8RsnWJcWUIDnW3lE3vn2qfwHePA+twbpJMSAfG+iyqJL74jZNd4hqiwygo8m2ct/qPq5ZbWwmoCZhgsgqf9VptKQotUXnObj2LL/kgXwetHtfSxXnIgduLBYBONfT5esQX8XCEeusZAx+2eyVvR1AfvI6yxOEVpzrf4yXoZYBVM/A5obwzByJcvCEhnCwzv/5WRcDXG1enfO5gxhwdDOOA9qnpMn73I9JqWiXxXWRLyaasARe2Gg8V4LKhOZnldV0RRH7XWBV6RLQGaqFh89oY3zs7JGbwWqgGLtsDzYc4OuPGnLw+Fmtk8VMQaAsosSdN5ohqA/PwTcLN3u/SkjRZm8dImhuANC57com2GKI6GpSSba9xmFeJNhUimSlGGyhyP4qmm382xTyKnFvLSGaiTh6l5EIKR+SYWnpE4aDNREtFBcuCp5VBdOYEX7HZ812NTD/t5ZRqwuhS81Wy5HkHqMDv/4I/Jf4IHC0+qJxxBJRuHO5NdtE+rr4vKUtuvZR3TE8WfB59jtmBv+C+Y7mm3l1pc7W4xR1KH0SFlTqqfr/fhQlLK2pJO60u0mfZtfOb2CG5HLMp9aAR/6ewjvZOClluXxtrkazhmI66xeoofZlDdQEkEgW/IGR35gGYdEKDJGAxYHxoB+c6qgNEL9C+NtYswmB0oHgITjLwBbwsz6sR/QuwJsEE4skEMHD8Ptph6dMXFDuIUlLjoc0V105Yb8SdrAPxXfr+Mk54Be8UKSDXMqhrcUfU2jMx4YfSFHDcJgyR6/cRGQ1WzJ8Ojf1APe9VNQjYk+4kF+yU7/tgMPaaURJm1jKRKWWSt1fMwksVi3/NiKocKDT/I7DqmO1j5Dl/wJg1EmhBxSfhaOn1uvKZnuD5FoWPj6YnwKYCjT9aiPnR9+6evtfeObm1SdfW1EXtAPDeJk1aYV8qQpLhJBaJf22MEPb7CZ6TVUw5fXQbiZADTCPCBDXVf3JYD1E8WeNjWZtc2El352Agolb8+A0tCx+N3bLjGmkT6JqyLsSqqfzbfrU6bLP2phlPtxSGrvnIg2NMFxukYD35HrXc8kWfMZNigpfjBeFmjX0qS0PEXQIcKPWAdD0zMivgCPgGJpN0sbiPppC/+cnO/b3zKtSWnazXDBGkRSZXSYcweTPFfWdpupv7uRGpcJYqesci3wQmvXzrqY1VfoGUgxTP5N1GVpg5us4z1UYioneZ+fYaJyUHNv/RmD6Vldj3/oYpXH6eNraaJTQrlAunrYsqntuqpVaJarNRSR39XWy0RvVC3ebl9jVpAbBZo+sIUCd2pQPbI2Av0HKOv75zv/XfnmVZ+OxwRG4zyjgbfHUYtkImx/e0uHnhP7FYzmvVdXYnM+i+DRtv8++VpJ05MXv7XFN3PyWH2ODI70TSRYjom9bf7z7Sltw0ULsZvU/eN3MjqIdx6bAdV5Yt+cLTE9bzuzlyeLe29u8BLnFAGP+pf/sF5Bk++Tgz5rKHvEyaqdaNPRVz7Z3CR9R/0WzS1GvuKQS6lVWK+JIPmqQVDCxe2eCH4M8YuuTJBQ8TCGXpRmpnel+0xcZ5cqXfaj6C/3c2poEYkzocIi4WHwuikwGIpe/5UHgqhNCuSZZlVI6etLaZshvj1ZrXQIAg5HzTT7a1HIDiA+QynS+q3Eu651LxT2GQ8rCwwMJfMMrkjf17JpOtXyWaoDNjACa8NmlhrWXq7DR5HbVwpJRjfXz3IoBZUCcC21SXpqf/MoUiZ/BiLI+kO0AWGXws/9KBpMO0RQxJE4m6tn07e2G/KjMgUNTtYFx5YmzG54JV10Ru2qgqnBb0e0SxslPJ9DsEFP+9FRN7k/zouxOXAJd6xt00ZXsTS0xEbvMn99oYhWgfjoHXkVF9qaj5xfNRIBzx+y3xF/MuPajE9OK4Ko6VfHegGGmtMVGmaTNTeyHJkLEhH23Xp57pR4th4uYFrC2hLM8NMaSlEQwmp8vZaHE4viF+okYNjuyLzUTKbaBbl3GpY7vwuvcrXerZ7qtv/KS8Ta4Kj27yljZHwwcLbvI+HT9EI/GemXuSfI23e3rhrRj9ZXJ+21A6KWwAm7FJQ+MKWApaxZsEisVc6pdJthn4grJZG15S9vIQskasaqnqPwBHoW4Wk6eF5wtmX8KtCjg7uxoqvQ2IxajLcoI5IdhjGPI/ztDNeA951IH/WHRVSTU9vAn6uRlDMEP9Urx440ol7lHngXbmt2q+2/FNHG1DUmA1u/K2lcAJHyPBs8DzETiqeQaKNJ1J7NRW8+eJpr8/2O9Y0WXNMbAdLGk7lUOm3nMyPV/YychWAuQV+LfCeZPbztVZzbYYT3EOPX4NgOVoUupiOqEm7w0zalPXpWUEuiBUGiQJQdNEdKDTdocWSiJ7B6djvjybQ4wwEDUbH/G6b0Hpm9d8W+AVGdH7TalzldIBU9iyqkjSgbkTYZYKN9q0O3ITd7opiLTep52J6hRACp0SHCNh2jv5GjrKlx7OvI1hnB5IN0f5sMZBatlc0G1DNCpdRuMtUdJDd6uhWFTBR2RRf3m9owTAoTGcynj9egEulfoxCuWXxDY1XuR75ObWeXVHUVEjdvKC5nmig0T8AdnDRTsIIKeIVP7DkfMiZdj7/gLl5eC67h3OJkAaEOCFAxCMcYqvDZoxPhxwd+IL5GIyKLgYlDtS2NLlUVm7xaOjln8d/aTPdE3gzUZVo6Ar2U+U67UwRz5LPekablhnVZJWk/UF9SdAOXcLdVgwCQ8JTClzoa5umeiGnPAH5GRR9kA6dCaXGFcVO7M8G4TdlLZmhzDIMYB30Ho5+KiGCF484/T7L79BXWj9gAAAA==)"><span>Morning</span></button><button type="button" class="x-scene" data-v="afternoon" aria-pressed="false" style="background-image:url(data:image/webp;base64,UklGRgQJAABXRUJQVlA4IPgIAACwLACdASpfAKsAPsFSpEwnpKOyrRTLSlAYCWMAxJSqTOxf9O/nsEbtN2jJ8cvL+T1/zS6le6yaCMT05UX1NvrCOhqQ5MLPMczgLRBWR6JgVh1/qsNAKJTk3zxRrW6lOEoy8V0To7/j256raTL/7TP4Q4evy7HMFv7BK40EfTlsoh6O2YKpCm6q3xNoNbEYLXtriKsCzzQrRGT8FAlju0hAVf7C2Nv/y0uHBLnVmpq7qAzMvI/CfJhRZAGG0frb90Ziu1uLl84lnmdB8o2WoC89G6J0oQSIhpP3XS5zFZWOng3KkNeaQCZY0ISpZYiYsmdsJlX/caiTB9v8xjBz/HJdjFoJNr/UQSoUiUmIhgulVQNgtiybhnOHl1paenCTwCN/EFZ9CU11W0nZMker5/ySkP2BEX0uDhp4p7DHOIPLI4eEAjHPI+9rYnCHICJHyQZWbl2MkiNs/x0y/AMsl/rJS1v2nvA8ApXN2NM+EMAA/ufNKLSM1cQ3TxtaETWzD+dZ7g/X54X1bMScuDn1UDJrvlTt44Aj+DNP2HkuzV4NwdYfAaiaT/jRvkJcpU/XotloBnK9Ahlk2I2Inh05SNr9T+kt/prwXYN+IUbbKL9SI7/AzXcPugIRDrfd8N+jrhbGfHWaTolgoQL2PiMD8vEHuWlNxLwEi75CCwqQIu2J4XB72+P/4ETXUwET/pcY18YNi4HSVqPAirqWuDioFgK1fDi7xoDVsZHvZro4wj+qye7H0BfPffWbVDJIHHXGjv+RW4QEEVQ8oDEOE1DmOyH651DEE3PNqNtTfKbXvr7MUl4DqICXWRckEM48I0xG6r20LP4U36Lywwon+rYc4Wxbz2M368kkElDlMyqzQzXrZyzIyp651esDOe5LEFHnfSc7sOSj4P7KWjL8HnKpK3Bnp+kyyXY59+WIbRLfJtp3NV4US1dIJ3K3NRmr/YR+PGKPlP5U+L6V9s6Y2+uqD+CH0YX1urN+B6QSpHiH+/xXd3+boubmZVHcmhKKSkvP2SN6uham2t3RfIqoBn3ocQ9jSz/OoWTPh94Cq4o06SzVG0HRYdJDhQhGZUyAMQ2A1TrhjBV1OVdL9iAfAd20VEeyFR/2flrAZxuzoR1HeUFVXa1S82e2i9vpdy+IdonyLGd6srCPZdTBi1awpdTa5ISdD4YlomGTALxT0oO1sZDxiAHfNJqi7BsaS/Y9LLB+DMlukQLZWcPZCBGwypqDpglXCU5V1/y6y7ZiNnb81VdQ6mUZ3ddt84OBrL8P2N9BiydLYOyTCU5gQBInadH1njSWGKjOBOGdE1TrRpWmCebVv4BYDd3z+gKVoWuKufQtkzZ2/F/zvumtU6TxTw3fGe01twptdHo8KACFw0d/T7e1L9+jJGKStdbDPuGeBfWZ93VRMeRDoBpkY/EZ6AjLAjxmJwG7/1oPVkvPAEI52bJgEuCNDe3OagZGTPhAo8Z+zjqRbKtkYb4w7Nn1drL6xNt/ZvPFgeybJ2Padkqh8URKk+bhbIo/ZOJ1LRSRGb3NsVvmE4RZM6uZByuehWhWsWy6+v45way0s6LXvzwHZkyr8B3TLcD1iQvipXrVhZsQu3sYw0oaYvqVXyAVsdU32TlfrUnFixtz3zqLLzpuIAIYmJZYpkFPQqVabK+VbCU0hmtnKbQVupx8doCPWx+K3WpB1Ku2q3oHK3vgxV39RSVi9YP95qdZ5hXz7A2+kABoqv9RpHuPQrFO0dsXSkwWSIIXOUf/JwfUrFq3vY/rhCTIBcu4Nh2rY39Rc/8UPUNNUnJ1rA6R2wdMHdRqBjjd/UOszjDR4Z6VV3DOQJxojdPWplYB1895ypY6QTTAqQKCPVVYJIXlu6/AYtrk/hOIk5Q8A5SZhtqJ2FgpFysCIcy0AbdegsMFmKzqjhjwNRLJF6BXa4tVfVg8Gk46hZ+YQzblki2yD4pmrTbONBK6wGYQ+zwH45nfrKmE85H/1gx5YM8OAkppSPgRSu98uw/hpiX6CCKo2137PoEO6MUhIZSERq6Z2iZKL4US+OajMMk4uZlUcPuhXueUzHts+emxxag17ZzMDAzZTbOZn9FMr8XxkqTVoc4wj1QSPG/9bsV/MhWQHSU0VK6uigGKC4JA9acZ9x4R7P43pHeGy9Fb8uz55mdjYHsLWeiya7McqAwrfZTHUJ04m8lJGzzogC+4pxG9Q+Nbg/Hi786fqFNdIX+TXGYdbG4TAhXyOoBM1ASiBRa3WpBDgx9VYzUmxzehy60DN9x2hGXixy88vSvw5d+7fCRtFcvWP82eQDRGgdEXrvu7BHGIfX7iNITeMtJhY2hnt9uoSEOJTMtaUuAy67uRZE3FTpL79FVHAW9jlKzKDkOYxF/8c1NDVpaqtf3vi7VGmek6NdI6JI6PXuX+BRjMGZXxcJRb8HhyHy0veRfRGxKG4iMyYrjhNJpVSGJP2S34igsry2WVUm0sOlYA2aTyO7hw+jl3D9bCRnZ3M32awz7qi/BoL0sEcrKHS4ueCwb0uaxNAgaiOoVBVw4/0yDmJNRQ//JDS3cn4kRvCQbBjolVid9+0qApDSE/DImWFEEjP6bPNL/PV0gfZQPEjkEw4FSEM5jI1fMLpuaCvx/SfXi2by+4u4ptJ7a7xk8Mcj/Jb+O5ry87rsUI86oVuyVj6skeJ4wh8vb/9uAjeRcJH66m/p/RRU7Y/eTUyVfgdd9YCy7iSESYLPgf59aFsDhbN9ejPAsk91mewmu4klWoJ4hBc0yG91L/7Y9vI7HrTc4vhWULDtb1HHWOGhg/tQdQwnzUee2ScPld1ETgaOViODm/udJHkw26+fy/SAPd2xlnML+JN74WYJihuo7SSLXjcZmD83wOePLC8/KJYncnfzeOETquZzGjnPCVMogkdllbpFrW+mlTWjOfKWqP8mKcx1kwJwh/nvmITsjWk9a6SeW2ypdn15GsFhmqDY6S62AfIOWT1Rgh570ehVFU9nazYeLOhe1cxQ76Tr+WYho/H6dCzSOucQqW8exK7XjOIYa0lq073fD6TdeM4kSqrwxUmIttlgZwAAAA)"><span>Afternoon</span></button><button type="button" class="x-scene" data-v="evening" aria-pressed="false" style="background-image:url(data:image/webp;base64,UklGRqIEAABXRUJQVlA4IJYEAABQGwCdASpfAKsAPsFapk2npTg1KTUaOwAYCWNtyDA7gc1GUPx+LH6OkOwrM8RTTcsxz/YPRww1P71shNHu835KxYqPEJ+ixuWXQY3KiiAm8GLc3p3Ki2n04eVnqje6U7VUF2puPQiwWZ3U83EKyY3FMin8shM/OH6yIQeIHnxqkoh0Nas0kIor7Ajytz0nK8FVj3ASTWQF035WWwTOyxVhfXHB1Lq6ZgvJ2Q4Zj0freyxZjIySFPiNuyEgdKq7qrLJ++KCLAX5WJBe1hfxB0U0tg3PbfcbChtmqI8krsr7xR2/AAD+7lSO+Klwa2M+H69hOau7dc/wnDUdYQxZuq4fii5fah/JIPxknwm25M67HgJHUEEz5vNlZsi9LtFrtQ6U4ce8fCx2Dh5RhYh9WYW5ayumn2WO2f2rqREEuYU8tZmHXOjwFkathkCQAk7qf3T2ElZ6n/7P/vj+OoK8NnhVuCs+O2l9QDa4iqNHtvxZ00bImHIL5ZLrSPkHCOfUAaCwfCtZJzTyhjlDZABfAyPawpH0+pf3LenX+4wIPOKCV6NMUhtBJI1irIoR19lcWYz3I4ZN4IHV/DvHp+KkLHnqjqC0SpvVx06IKYJccKTrMNqUfkw3GhMfE5NUV3dU775pFl6bt61pxdNq8YZAyhWD1NErx/q+pK+YZE48iOVRAxhYqowNL0yjlIJQpIq4UnhLI7l8nGKUdA+WGH4ydWfGwhrJNbw75cSx7HV296g8vUXc+HJUh+iodMB523hb8T51+9WIv1t/tNtKB0Bk6aLrqMWEt6JXNjpWKSM805eS9lUlQrRe3WRTGCnqBSvJ9w71OfJKpnAy1sRppA7wfzhSTJ6PWx/bGfS8rUFpMDT8JBTjRqmarpOChWX8IGayjfNWu+BwpBLsmxgtrlHhHjSJPEEZok9HzwePUVoIptrcClpm3BkqVSzKqkNs2U2czYDP8YB3WrfrUUAS+RmBKrqSPbo48h+WDq6Bhh0FBPaqTKL4fvXB3PFdmMzymmjUu2LccU0e3XxYL43soR0QgkazDN3I0RGCAlVfgmq1Zpta39pGRFs6hg3lGEEzVp6jx2m9jjt2nnqNWVL+Fddh2ScHNpgYATttbGRcP2inBnG6mvRqZU3b3UKmgfkW4xjOwqph10/ftTG+tjJUMS9fdOGbGisD/5JWTobefu98YAikmaH7kB9bPzsKqXWOYcXfEoYJD5apI/ZfnONn/4A9vfsN/wf9N+eVCO5ZPYRfMgxs4v1a0aSV00BwPeJhxD33vnQXVOY1XDtPA6+R/nUOleU4cg0JDnPALNensATfuVNdHPdB82iZpZa8hm+b6IS5rwZ3WYQ34SuAPUqq5IaNZ/Y3Ybfzx3JH50iKmYlCxHs+aNkiHJop3x2qgFQ0IpHXgjRGIVJ9L53IHW/P1jofAu2U9dAh9But+DjBYM3Ic8GRk1M1D3CiAPYt794Szb2ykkWmqP90Bm2pGAzAahpFaRiote9xwuXo+SgVALOmz3J8CrgVAGEorSW1LGGDYuBP0tBpwvkn5kr7ONN4lu1usE/EyOmuZwAA)"><span>Evening</span></button><button type="button" class="x-scene" data-v="night" aria-pressed="false" style="background-image:url(data:image/webp;base64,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)"><span>Night</span></button></div>
+          <p class="x-hint" id="sBgHint"></p>
+        </div>
+        <label class="x-field x-scene-only"><span>Background dim &amp; blur <b id="sDimVal"></b></span><input class="x-range" type="range" id="sDim" min="0" max="100" step="5"></label>
+        <label class="x-toggle x-scene-only"><span>Show background on every screen</span><input type="checkbox" id="sBgAll"></label>
+        <div class="x-field x-scene-only"><span>Accent colour</span><div class="x-swatches" id="sAccent" role="group" aria-label="Accent colour"><button type="button" class="x-swatch" data-v="green" aria-pressed="false" aria-label="Green accent"></button><button type="button" class="x-swatch" data-v="blue" aria-pressed="false" aria-label="Blue accent"></button><button type="button" class="x-swatch" data-v="purple" aria-pressed="false" aria-label="Purple accent"></button><button type="button" class="x-swatch" data-v="rose" aria-pressed="false" aria-label="Rose accent"></button><button type="button" class="x-swatch" data-v="orange" aria-pressed="false" aria-label="Orange accent"></button><button type="button" class="x-swatch" data-v="teal" aria-pressed="false" aria-label="Teal accent"></button></div></div>
+        <div class="x-field"><span>Text size</span>
+          <div class="x-seg" id="sText" role="group" aria-label="Text size"><button type="button" data-v="s">Small</button><button type="button" data-v="m">Default</button><button type="button" data-v="l">Large</button></div>
+        </div>
+        <label class="x-field"><span>Greeting name</span><input class="x-input" id="sName" maxlength="30" autocomplete="off" autocapitalize="words" placeholder="Leave empty for no name"></label>
+        <label class="x-toggle"><span>Greet with “Assalamu alaikum” at dawn</span><input type="checkbox" id="sSalam"></label>
+        <div class="x-field"><span>Today layout</span>
+          <div class="x-seg" id="sLayout" role="group" aria-label="Today layout"><button type="button" data-v="compact">Compact</button><button type="button" data-v="detailed">Detailed</button></div>
+          <p class="x-hint" style="margin-top:0">Detailed adds the quote, progress ring and weekly stats.</p>
+        </div>
+      </section>
+      <hr class="x-sep">
+      <section class="x-setsec" aria-labelledby="hLock">
+        <h3 class="x-subh" id="hLock">App Lock</h3>
+        <label class="x-toggle"><span>Lock Fikro on this device</span><input type="checkbox" id="sLockOn"></label>
+        <p class="x-hint">Locks the app on this device. Your data stays on the device; Cloudflare Access protects the web address.</p>
+        <div class="x-pinrow" id="sPinRow" hidden="">
+          <div class="x-row2">
+            <label class="x-field"><span>New PIN (4–6 digits)</span><input class="x-input" id="sPin1" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" pattern="[0-9]*"></label>
+            <label class="x-field"><span>Repeat PIN</span><input class="x-input" id="sPin2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" pattern="[0-9]*"></label>
+          </div>
+          <div class="x-btns"><button class="x-go" type="button" id="sPinSave">Turn on App Lock</button><button class="x-btn2" type="button" id="sPinCancel">Cancel</button></div>
+        </div>
+        <div id="sLockBody" hidden="">
+          <label class="x-field"><span>Lock again after leaving the app</span><select class="x-input" id="sLockAfter"><option value="0">Immediately</option><option value="1">After 1 minute</option><option value="5">After 5 minutes</option><option value="15">After 15 minutes</option></select></label>
+          <div class="x-btns"><button class="x-btn2" type="button" id="sLockBio" hidden="">Use fingerprint or face</button><button class="x-btn2" type="button" id="sLockNow">Lock now</button></div>
+          <p class="x-hint" id="sLockNoBio" hidden="">Fingerprint / face isn't available in this browser, so Fikro uses your PIN.</p>
+        </div>
+        <p class="x-hint" id="sLockNoCrypto" hidden="">This browser can't store a PIN securely, so App Lock is unavailable here.</p>
+        <p class="x-msg" id="sLockMsg" role="status"></p>
+      </section>
+      <hr class="x-sep">
+      <section class="x-setsec" aria-labelledby="hInstall">
+        <h3 class="x-subh" id="hInstall">Install</h3>
+        <div class="x-btns"><button class="x-go" type="button" id="sInstall">Install Fikro</button><span class="x-hint" id="sInstallTxt">Add Fikro to your home screen. It opens full screen and works offline.</span></div>
+      </section>
+      <hr class="x-sep">
+      <section class="x-setsec" aria-labelledby="hTasksSet">
+        <h3 class="x-subh" id="hTasksSet">Tasks &amp; Deen</h3>
+        <label class="x-toggle"><span>Ticking the last step completes the task</span><input type="checkbox" id="sAutoParent"></label>
+        <label class="x-field"><span>Morning brief</span><select class="x-input" id="sBrief"><option value="off">Off</option><option value="06:00">6:00 am</option><option value="07:00">7:00 am</option><option value="08:00">8:00 am</option><option value="09:00">9:00 am</option><option value="10:00">10:00 am</option></select></label>
+        <div class="x-briefset"><button class="x-btn2" type="button" id="sBriefOpen">Open brief now</button><a class="x-btn2" id="sBriefGcal" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" class="x-ic" aria-hidden="true" focusable="false" data-ic="cal"><path d="M6 5h12a2.5 2.5 0 0 1 2.5 2.5V18a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 18V7.5A2.5 2.5 0 0 1 6 5zM3.5 10h17M8 3v4M16 3v4"></path></svg>Daily reminder in Google Calendar</a><button class="x-btn2" type="button" id="sBriefCal">Download .ics</button></div>
+        <p class="x-hint" style="margin-top:0">Shows once a day, the first time you open Fikro after this time (Dhaka). The calendar reminder works even when Fikro is closed.</p>
+        <label class="x-toggle"><span>Show prayer times on Today (Dhaka)</span><input type="checkbox" id="sPrayer"></label>
+        <div class="x-field"><span>Asr time</span>
+          <div class="x-seg x-seg--sm" id="sAsr" role="group" aria-label="Asr calculation"><button type="button" data-v="hanafi">Hanafi</button><button type="button" data-v="shafi">Shafi'i</button></div>
+          <p class="x-hint" style="margin-top:6px">Calculated on the device (Islamic Foundation Bangladesh method, 18°). Approximate, within a few minutes; follow your local mosque.</p>
+        </div>
+        <label class="x-field"><span>Hijri date adjustment</span><select class="x-input" id="sHijri"><option value="-2">−2 days</option><option value="-1">−1 day (Bangladesh)</option><option value="0">0 (Umm al-Qura)</option><option value="1">+1 day</option><option value="2">+2 days</option></select></label>
+        <p class="x-hint" id="sHijriTxt" style="margin-top:-4px"></p>
+      </section>
+      <hr class="x-sep">
+      <section class="x-setsec" aria-labelledby="hLinks">
+        <h3 class="x-subh" id="hLinks">Pinned links</h3>
+        <ul class="x-subs" id="sLinks"></ul>
+        <div class="x-row2"><input class="x-input" id="sLinkName" placeholder="Name" aria-label="Link name" maxlength="24" autocomplete="off"><input class="x-input" id="sLinkUrl" placeholder="https://…" aria-label="Link address" inputmode="url" autocomplete="off"></div>
+        <div class="x-btns" style="margin-top:8px"><button class="x-btn2" type="button" id="sLinkAdd">Add link</button><span class="x-hint" id="sLinkMsg"></span></div>
+      </section>
+      <hr class="x-sep">
+      <h3 class="x-subh">General</h3>
+      <div class="x-row2">
+        <label class="x-field"><span>Start screen</span><select class="x-input" id="sStart"><option value="today">Today</option><option value="upcoming">Upcoming</option><option value="tasks">All tasks</option><option value="plan">Plan</option><option value="notes">Notes</option><option value="reminders">Reminders</option><option value="last">Last used</option></select></label>
+        <label class="x-field"><span>Week starts on</span><select class="x-input" id="sWeek"><option value="6">Saturday</option><option value="0">Sunday</option><option value="1">Monday</option></select></label>
+      </div>
+      <div class="x-btns x-desk"><button class="x-btn2" type="button" id="sKeys">Keyboard shortcuts</button></div>
+      <div class="x-field"><span>Notifications</span>
+        <p class="x-hint" id="sNotifNote" style="margin:0 2px">Alerts work while Fikro is open. For reminders when it's closed, use Add to Calendar.</p>
+        <div class="x-btns"><button class="x-btn2" id="sNotif" type="button">Allow notifications</button><span class="x-hint" id="sNotifTxt"></span></div>
+      </div>
+      <hr class="x-sep">
+      <div class="x-field"><span>Storage</span><p class="fineprint" id="sStorage"></p>
+        <div class="x-btns"><button class="x-btn2" type="button" id="sPersist" hidden="">Keep data persistent</button><span class="x-hint" id="sPersistTxt"></span></div></div>
+      <div class="x-field"><span>Backup</span><p class="fineprint" id="setFine">Saved on this device. Export a backup anytime.</p></div>
+      <div class="x-field" id="sSync"><span id="sSyncH">Cloud sync</span><p class="fineprint" id="sSyncTxt" role="status" aria-live="polite">Not synced yet.</p>
+        <p class="x-hint" id="sSyncNote" style="margin:0 2px">Tasks, notes, plans, payments, lists and your name/prayer settings sync between your devices. Note images stay on each device.</p>
+        <label class="x-toggle"><span id="sSyncLbl">Sync this device</span><input type="checkbox" id="sSyncOn" checked=""></label>
+        <div class="x-btns"><button class="x-btn2" type="button" id="sSyncNow">Sync now</button></div></div>
+      <div class="x-btns">
+        <button class="x-go" id="exportBtn" type="button">Export .json</button>
+        <label class="x-btn2" for="importFile" tabindex="0">Import file</label>
+        <input type="file" id="importFile" accept=".json,application/json" hidden="">
+      </div>
+      <div class="x-field x-impmode" role="radiogroup" aria-label="When importing"><span>When importing</span>
+        <label class="x-radio"><input type="radio" name="impMode" value="replace" checked=""> Replace everything</label>
+        <label class="x-radio"><input type="radio" name="impMode" value="merge"> Merge (keep newer copies)</label>
+      </div>
+      <details class="x-adv" id="pasteMore"><summary><svg class="i chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"></path></svg>Copy or paste a backup as text</summary>
+        <textarea class="x-input" id="pasteBox" style="margin: 10px 0" placeholder="Paste exported JSON here" aria-label="Backup JSON"></textarea>
+        <div class="x-btns"><button class="x-btn2" id="copyBtn" type="button">Copy backup</button><button class="x-btn2" id="pasteBtn" type="button">Import pasted JSON</button></div>
+      </details>
+      <div class="x-btns">
+        <button class="x-btn2 x-btn2--danger" id="freshBtn" type="button">Start fresh</button>
+        <button class="x-btn2" id="closeSet" type="button">Close</button>
+      </div>
+      <p class="x-msg" id="setMsg" role="status"></p>
+      <div class="x-field" id="sRecovery" hidden=""><span>Recovery copies</span><ul class="x-reclist" id="sRecList"></ul><p class="x-hint" style="margin:0">Copies Fikro kept aside (before upgrades, or if saved data was ever damaged).</p></div>
+      <button class="x-link" type="button" id="sErrCopy" hidden="">Copy error log (0)</button>
+      <p class="x-hint">Fikro v14.11 · works offline · saved on this device first, then synced to your private cloud copy. Exports include a versioned schema and your note images.</p>
+    </div>
+
+    <!-- ===== GOAL ===== -->
+    <div class="x-sheet" id="goalSheet" role="dialog" aria-modal="true" aria-labelledby="gsH" hidden="">
+      <div class="x-grab"></div>
+      <h2 id="gsH">New goal</h2>
+      <label class="x-field"><span>Goal</span><input class="x-input" id="gTitle" maxlength="200" autocomplete="off" placeholder="e.g. Read 12 books"></label>
+      <label class="x-field"><span>Why it matters</span><textarea class="x-input" id="gWhy" placeholder="Your motivation, in a line or two"></textarea></label>
+      <div class="x-row2">
+        <label class="x-field"><span>Category</span><select class="x-input" id="gCat"><option>Family</option><option>Personal</option><option>Work</option><option>Deen</option><option>Health</option><option>Learning</option><option>Finance</option><option>Misc</option></select></label>
+        <label class="x-field"><span>Target date</span><input class="x-input" type="date" id="gDue"></label>
+      </div>
+      <div class="x-field"><span>Horizon</span>
+        <div class="x-seg x-seg--sm" id="gHz" role="group" aria-label="Horizon"><button type="button" data-v="year">Year</button><button type="button" data-v="quarter">Quarter</button><button type="button" data-v="month">Month</button><button type="button" data-v="week">Week</button></div>
+      </div>
+      <div class="x-field"><span>Track progress by</span>
+        <div class="x-seg x-seg--sm" id="gMeasure" role="group" aria-label="Track progress by"><button type="button" data-v="tasks">Linked tasks</button><button type="button" data-v="count">A number</button></div>
+      </div>
+      <div id="gCountRow">
+        <div class="x-row3">
+          <label class="x-field"><span>Target</span><input class="x-input" type="number" inputmode="decimal" min="0" id="gTarget" placeholder="12"></label>
+          <label class="x-field"><span>Unit</span><input class="x-input" id="gUnit" maxlength="24" autocomplete="off" placeholder="books"></label>
+          <label class="x-field"><span>So far</span><input class="x-input" type="number" inputmode="decimal" min="0" id="gCurrent" placeholder="0"></label>
+        </div>
+      </div>
+      <p class="x-hint" id="gTasksInfo"></p>
+      <div class="x-field"><span>Status</span>
+        <div class="x-seg x-seg--sm" id="gStatus" role="group" aria-label="Status"><button type="button" data-v="active">Active</button><button type="button" data-v="achieved">Achieved</button><button type="button" data-v="paused">Paused</button></div>
+      </div>
+      <div class="x-btns">
+        <button class="x-go" id="gSave" type="button">Save</button>
+        <button class="x-btn2" id="gCancel" type="button">Cancel</button>
+        <button class="x-btn2" id="gArch" type="button" hidden="">Archive</button>
+        <button class="x-btn2 x-btn2--danger" id="gDel" type="button">Delete</button>
+      </div>
+    </div>
+
+    <!-- ===== PROJECT ===== -->
+    <div class="x-sheet" id="projSheet" role="dialog" aria-modal="true" aria-labelledby="psH" hidden="">
+      <div class="x-grab"></div>
+      <h2 id="psH">New project</h2>
+      <label class="x-field"><span>Project name</span><input class="x-input" id="pName" maxlength="80" autocomplete="off" placeholder="e.g. Office move"></label>
+      <div class="x-row2">
+        <label class="x-field"><span>Category</span><select class="x-input" id="pCat"><option>Family</option><option>Personal</option><option>Work</option><option>Deen</option><option>Health</option><option>Learning</option><option>Finance</option><option>Misc</option></select></label>
+        <label class="x-field"><span>Deadline</span><input class="x-input" type="date" id="pDue"></label>
+      </div>
+      <label class="x-field"><span>Goal (optional)</span><select class="x-input" id="pGoal"></select></label>
+      <div class="x-field"><span>Status</span>
+        <div class="x-seg x-seg--sm" id="pStatus" role="group" aria-label="Status"><button type="button" data-v="planning">Planning</button><button type="button" data-v="active">Active</button><button type="button" data-v="hold">On hold</button><button type="button" data-v="done">Done</button></div>
+      </div>
+      <div class="x-field"><span>Milestones <b id="pMsN"></b></span>
+        <ul class="x-subs" id="pMs"></ul>
+        <div class="x-subadd"><input class="x-input" id="pMsIn" placeholder="Add a milestone…" autocomplete="off" enterkeyhint="enter" aria-label="Add a milestone"><button class="x-btn2" type="button" id="pMsAdd">Add</button></div>
+      </div>
+      <div class="x-field"><span>Tasks <b id="pTaskN"></b></span>
+        <ul class="x-subs" id="pTasks"></ul>
+        <div class="x-subadd"><input class="x-input" id="pTaskIn" placeholder="Add a task to this project…" autocomplete="off" enterkeyhint="enter" aria-label="Add a task to this project"><button class="x-btn2" type="button" id="pTaskAdd">Add</button></div>
+        <p class="x-hint" style="margin-top:6px">Tip: type <code>+ProjectName</code> in quick add to file a task here.</p>
+      </div>
+      <div class="x-btns">
+        <button class="x-go" id="pSave" type="button">Save</button>
+        <button class="x-btn2" id="pCancel" type="button">Cancel</button>
+        <button class="x-btn2" id="pArch" type="button" hidden="">Archive</button>
+        <button class="x-btn2 x-btn2--danger" id="pDel" type="button">Delete</button>
+      </div>
+    </div>
+
+    <!-- ===== NOTE EDITOR ===== -->
+    <div class="x-editor" id="editor" role="dialog" aria-modal="true" aria-label="Edit note" hidden="">
+      <div class="x-editor__bar">
+        <button class="x-icon" id="edBack" type="button" aria-label="Save and close"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"></path></svg></button>
+        <span class="grow"></span>
+        <button class="x-icon" id="edList" type="button" aria-label="Toggle checklist item"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="6" height="6" rx="1.5"></rect><path d="M4.8 16.2l1.6 1.6 3-3.3M13 7.5h7.5M13 16.5h7.5"></path></svg></button>
+        <button class="x-icon" id="edImg" type="button" aria-label="Add image"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5"></rect><circle cx="9" cy="10" r="1.8"></circle><path d="M20.5 16l-5-5-8 8"></path></svg></button>
+        <input type="file" id="edFile" accept="image/*" multiple="" hidden="">
+        <button class="x-icon x-pin" id="edPin" type="button" aria-label="Pin note" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M12 17v5M9 3h6l-1 6 4 4H6l4-4z"></path></svg></button>
+        <button class="x-icon" id="edShare" type="button" aria-label="Share note"><svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"></circle><circle cx="6" cy="12" r="2.5"></circle><circle cx="18" cy="19" r="2.5"></circle><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"></path></svg></button>
+        <button class="x-icon" id="edArch" type="button" aria-label="Archive note"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="4.5" rx="1.2"></rect><path d="M5 9v9.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V9M10 13h4"></path></svg></button>
+        <button class="x-icon" id="edDel" type="button" aria-label="Delete note"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"></path></svg></button>
+      </div>
+      <input id="edTitle" placeholder="Title" aria-label="Note title" autocomplete="off">
+      <input id="edLabel" placeholder="Label (optional)" aria-label="Note label (optional)" maxlength="40" autocomplete="off">
+      <textarea id="edBody" placeholder="Write something…  (start a line with - [ ] for a checklist; paste or add images)" aria-label="Note body"></textarea>
+      <ul class="x-edimgs" id="edImgs" aria-label="Images" hidden=""></ul>
+      <div class="x-editor__foot">
+        <div class="x-colors" id="edColors" role="group" aria-label="Note colour"><button type="button" data-c="yellow" aria-label="yellow" style="background:var(--x-yellow)"></button><button type="button" data-c="pink" aria-label="pink" style="background:var(--x-pink)"></button><button type="button" data-c="mint" aria-label="mint" style="background:var(--x-mint)"></button><button type="button" data-c="blue" aria-label="blue" style="background:var(--x-blue)"></button><button type="button" data-c="lilac" aria-label="lilac" style="background:var(--x-lilac)"></button><button type="button" data-c="peach" aria-label="peach" style="background:var(--x-peach)"></button></div>
+        <span class="x-saved" id="edStatus" aria-live="polite"></span>
+      </div>
+    </div>
+
+
+    <!-- ===== v6 SEARCH ===== -->
+    <div class="x-editor x-searchov" id="searchSheet" role="dialog" aria-modal="true" aria-label="Search" hidden="">
+      <div class="x-sr__bar">
+        <button class="x-icon" id="srClose" type="button" aria-label="Close search"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"></path></svg></button>
+        <div class="x-sr__field"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"></circle><path d="M20 20l-4.2-4.2"></path></svg><input id="srInput" type="search" placeholder="Search everything" aria-label="Search everything" autocomplete="off" enterkeyhint="search" role="combobox" aria-expanded="true" aria-controls="srList" aria-autocomplete="list"><button type="button" class="x-sr__clear" id="srClear" aria-label="Clear search">✕</button></div>
+      </div>
+      <p class="x-sr__count" id="srCount" role="status" aria-live="polite"></p>
+      <div class="x-sr__res" id="srResults"></div>
+    </div>
+
+    <!-- ===== v7 ARCHIVE / TRASH ===== -->
+    <div class="x-sheet" id="binSheet" role="dialog" aria-modal="true" aria-labelledby="binH" hidden="">
+      <div class="x-grab"></div>
+      <h2><span id="binH">Archive</span> <small class="x-hint" id="binCount"></small></h2>
+      <p class="x-hint" id="binHint"></p>
+      <input class="x-search" id="binQ" type="search" placeholder="Filter" aria-label="Filter items" autocomplete="off">
+      <div id="binList"></div>
+      <div class="x-btns"><button class="x-btn2 x-btn2--danger" type="button" id="binEmpty" hidden="">Empty Trash</button><button class="x-btn2" type="button" id="binClose">Close</button></div>
+    </div>
+
+    <!-- ===== v7 PAYMENT ===== -->
+    <div class="x-sheet" id="billSheet" role="dialog" aria-modal="true" aria-labelledby="bsH" hidden="">
+      <div class="x-grab"></div>
+      <h2 id="bsH">New payment</h2>
+      <label class="x-field"><span>Name</span><input class="x-input" id="bName" maxlength="80" autocomplete="off" placeholder="e.g. Internet, House rent, Netflix"></label>
+      <div class="x-row2">
+        <label class="x-field"><span>Category</span><select class="x-input" id="bCat"><option value="subscription">📺 Subscription</option><option value="rent">🏠 Rent</option><option value="utility">💡 Utility bill</option><option value="loan">🏦 Loan / EMI</option><option value="insurance">🛡️ Insurance</option><option value="card">💳 Card bill</option><option value="school">🎓 School fee</option><option value="other">🧾 Other</option></select></label>
+        <label class="x-field"><span>Next due</span><input class="x-input" type="date" id="bDue"></label>
+      </div>
+      <div class="x-row2">
+        <label class="x-field"><span>Amount</span><input class="x-input" type="number" inputmode="decimal" min="0" step="0.01" id="bAmount" placeholder="1500"></label>
+        <label class="x-field"><span>Currency</span><select class="x-input" id="bCur"><option value="BDT">BDT ৳</option><option value="USD">USD</option><option value="EUR">EUR</option><option value="GBP">GBP</option><option value="INR">INR</option><option value="SAR">SAR</option><option value="AED">AED</option></select></label>
+      </div>
+      <div class="x-row2">
+        <label class="x-field"><span>Repeats</span><select class="x-input" id="bRec"><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option><option value="half">Every 6 months</option><option value="yearly">Yearly</option><option value="custom">Every N days</option><option value="once">One-time</option></select></label>
+        <label class="x-field"><span>Remind days before</span><input class="x-input" type="number" inputmode="numeric" min="0" max="60" id="bLead"></label>
+      </div>
+      <label class="x-field" id="bEveryRow" hidden=""><span>Every how many days?</span><input class="x-input" type="number" inputmode="numeric" min="1" max="3650" id="bEvery"></label>
+      <label class="x-field"><span>Payment method / notes</span><textarea class="x-input" id="bMethod" placeholder="bKash, card ending 1234, account no., reference…"></textarea></label>
+      <label class="x-toggle"><span>Renews automatically</span><input type="checkbox" id="bAuto"></label>
+      <label class="x-field"><span>Link (optional)</span><input class="x-input" id="bUrl" inputmode="url" autocomplete="off" placeholder="https://…"></label>
+      <div class="x-remind" id="bCalRow">
+        <div class="x-btns"><a class="x-btn2" id="bGcal" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" class="x-ic" aria-hidden="true" focusable="false" data-ic="cal"><path d="M6 5h12a2.5 2.5 0 0 1 2.5 2.5V18a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 18V7.5A2.5 2.5 0 0 1 6 5zM3.5 10h17M8 3v4M16 3v4"></path></svg>Add to Google Calendar</a><button class="x-btn2" id="bIcs" type="button">Download .ics</button></div>
+        <p class="x-hint">Fikro reminds you while it's open. A calendar event (repeating, with an alert on the reminder day) works when it's closed.</p>
+      </div>
+      <div class="x-field" id="bHist" hidden=""><span>Recent payments</span><ul class="x-bhist" id="bHistList"></ul></div>
+      <div class="x-btns">
+        <button class="x-go" id="bSave" type="button">Save</button>
+        <button class="x-btn2" id="bPaid" type="button" hidden="">Mark paid</button>
+        <button class="x-btn2" id="bCancel" type="button">Cancel</button>
+        <button class="x-btn2 x-btn2--danger" id="bDel" type="button" hidden="">Delete</button>
+      </div>
+    </div>
+
+    <!-- ===== v7 IMAGE VIEWER ===== -->
+    <div class="x-viewer" id="imgViewer" role="dialog" aria-modal="true" aria-label="Image" hidden="">
+      <div class="x-viewer__bar">
+        <button class="x-icon" id="ivClose" type="button" aria-label="Close image"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+        <span class="x-viewer__n" id="ivCount"></span><span class="grow"></span>
+        <button class="x-icon" id="ivDel" type="button" aria-label="Remove image from note"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"></path></svg></button>
+      </div>
+      <div class="x-viewer__stage"><img id="ivImg" alt=""></div>
+      <button class="x-icon x-viewer__prev" id="ivPrev" type="button" aria-label="Previous image"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"></path></svg></button>
+      <button class="x-icon x-viewer__next" id="ivNext" type="button" aria-label="Next image"><svg class="i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"></path></svg></button>
+    </div>
+
+    <!-- ===== v6 TRIAGE ===== -->
+    <div class="x-sheet" id="triageSheet" role="dialog" aria-modal="true" aria-labelledby="trH" hidden="">
+      <div class="x-grab"></div>
+      <h2 id="trH">Inbox triage <small class="x-hint" id="trCount"></small></h2>
+      <p class="x-tr__title" id="trTitle"></p>
+      <div class="x-field"><span>When?</span>
+        <div class="x-btns" id="trActs"><button class="x-go" type="button" data-tr="today">Today</button><button class="x-btn2" type="button" data-tr="tomorrow">Tomorrow</button><button class="x-btn2" type="button" data-tr="week">Next week</button><button class="x-btn2" type="button" data-tr="someday">Someday</button><button class="x-btn2" type="button" data-tr="edit">Edit…</button><button class="x-btn2" type="button" data-tr="skip">Skip</button><button class="x-btn2 x-btn2--danger" type="button" data-tr="delete">Delete</button></div>
+      </div>
+      <div class="x-row2">
+        <div class="x-field"><span>Priority</span><div class="x-seg x-seg--sm" id="trPri" role="group" aria-label="Priority"><button type="button" data-p="p1">P1</button><button type="button" data-p="p2">P2</button><button type="button" data-p="p3">P3</button><button type="button" data-p="p4">P4</button></div></div>
+        <label class="x-field"><span>Category</span><select class="x-input" id="trTag"></select></label>
+      </div>
+      <div class="x-btns"><button class="x-btn2" type="button" id="trClose">Done for now</button></div>
+    </div>
+
+    <!-- ===== v6 SHUTDOWN ===== -->
+    <div class="x-sheet" id="shutdownSheet" role="dialog" aria-modal="true" aria-labelledby="sdH" hidden="">
+      <div class="x-grab"></div>
+      <h2 id="sdH">🌙 Shut down the day</h2>
+      <p class="x-sd__sum" id="sdSummary"></p>
+      <h3 class="x-subh" id="sdLeftH">Roll over to tomorrow</h3>
+      <ul class="x-sd__left" id="sdLeft"></ul>
+      <h3 class="x-subh">Tomorrow's top 3</h3>
+      <div id="sdTop"></div>
+      <div class="x-btns"><button class="x-go" type="button" id="sdGo">Close the day</button><button class="x-btn2" type="button" id="sdCancel">Not yet</button></div>
+    </div>
+
+    <!-- ===== v6 WEEKLY REVIEW ===== -->
+    <div class="x-sheet" id="reviewSheet" role="dialog" aria-modal="true" aria-labelledby="rvH" hidden="">
+      <div class="x-grab"></div>
+      <h2 id="rvH">Weekly review</h2>
+      <div class="x-rv__dots" id="rvDots" aria-hidden="true"></div>
+      <div class="x-rv__step">
+        <h3 class="x-subh">1 · Look back</h3>
+        <p class="x-rv__stats" id="rvStats"></p>
+        <label class="x-field"><span>What went well?</span><textarea class="x-input" id="rvWell" placeholder="Wins, progress, good habits…"></textarea></label>
+        <label class="x-field"><span>What to improve?</span><textarea class="x-input" id="rvImprove" placeholder="What got in the way?"></textarea></label>
+      </div>
+      <div class="x-rv__step" hidden="">
+        <h3 class="x-subh">2 · Loose ends</h3>
+        <div id="rvLoose"></div>
+      </div>
+      <div class="x-rv__step" hidden="">
+        <h3 class="x-subh">3 · Next week</h3>
+        <label class="x-field"><span>Next week's focus</span><textarea class="x-input" id="rvNextFocus" placeholder="Next week is about…"></textarea></label>
+      </div>
+      <div class="x-btns"><button class="x-btn2" type="button" id="rvBack" hidden="">Back</button><button class="x-go" type="button" id="rvNext">Next</button><button class="x-btn2" type="button" id="rvClose">Close</button></div>
+    </div>
+
+    <!-- ===== v14.10 COMPLETED ===== -->
+    <div class="x-sheet" id="doneSheet" role="dialog" aria-modal="true" aria-labelledby="doneH" data-noi18n="" hidden="">
+      <div class="x-grab"></div>
+      <h2 id="doneH">Completed</h2>
+      <p class="x-brief__sum" id="doneSum"></p>
+      <div id="doneBody"></div>
+      <div class="x-btns"><button class="x-btn2" type="button" id="doneClear">Clear all</button><button class="x-go" type="button" id="doneClose">Close</button></div>
+    </div>
+
+    <!-- ===== v14 MORNING BRIEF ===== -->
+    <div class="x-sheet" id="briefSheet" role="dialog" aria-modal="true" aria-labelledby="briefH" data-noi18n="" hidden="">
+      <div class="x-grab"></div>
+      <h2 id="briefH">Morning brief</h2>
+      <p class="x-brief__date" id="briefDate"></p>
+      <p class="x-brief__sum" id="briefSum"></p>
+      <div id="briefBody"></div>
+      <div class="x-btns"><button class="x-go" type="button" id="briefGo">Start my day</button></div>
+    </div>
+
+    <!-- ===== v12 HELP & GUIDE ===== -->
+    <div class="x-sheet" id="helpSheet" role="dialog" aria-modal="true" aria-labelledby="helpH" data-noi18n="" hidden="">
+      <div class="x-grab"></div>
+      <h2 id="helpH">Help &amp; guide</h2>
+      <p class="x-help__intro" id="helpIntro"></p>
+      <div class="x-help" id="helpList"></div>
+      <div class="x-btns"><button class="x-btn2 x-desk" type="button" id="helpKeys">Keyboard shortcuts</button><button class="x-go" type="button" id="helpClose">Close</button></div>
+    </div>
+
+    <!-- ===== v6 KEYBOARD SHORTCUTS ===== -->
+    <div class="x-sheet" id="kbSheet" role="dialog" aria-modal="true" aria-labelledby="kbH" hidden="">
+      <div class="x-grab"></div>
+      <h2 id="kbH">Keyboard shortcuts</h2>
+      <ul class="x-kb" id="kbList"><li><kbd>/ or Ctrl K / ⌘ K</kbd><span>Search everything</span></li><li><kbd>n</kbd><span>New task</span></li><li><kbd>1 – 3</kbd><span>Tasks · Notes · Reminders</span></li><li><kbd>t u a p</kbd><span>Today · Upcoming · All · Plan</span></li><li><kbd>i</kbd><span>Triage inbox</span></li><li><kbd>b</kbd><span>Morning brief</span></li><li><kbd>?</kbd><span>Help &amp; guide</span></li><li><kbd>Esc</kbd><span>Close sheet</span></li><li><kbd>↑ ↓ Enter</kbd><span>Move through search results</span></li></ul>
+      <div class="x-btns"><button class="x-btn2" type="button" id="kbClose">Close</button></div>
+    </div>
+
+    <!-- ===== v6 iOS INSTALL ===== -->
+    <div class="x-sheet" id="iosSheet" role="dialog" aria-modal="true" aria-labelledby="iosH" hidden="">
+      <div class="x-grab"></div>
+      <h2 id="iosH">Add Fikro to your Home Screen</h2>
+      <ol class="x-steps">
+        <li>Tap the <b>Share</b> button <span aria-hidden="true">(□↑)</span> in Safari's toolbar.</li>
+        <li>Scroll and tap <b>Add to Home Screen</b>.</li>
+        <li>Tap <b>Add</b>. Fikro opens full screen from your Home Screen.</li>
+      </ol>
+      <div class="x-btns"><button class="x-go" type="button" id="iosClose">Got it</button></div>
+    </div>
+
+    <!-- ===== v6 LOCK SCREEN ===== -->
+    <div class="x-lock" id="lockScreen" role="dialog" aria-modal="true" aria-labelledby="lkH" hidden="">
+      <div class="x-lock__in">
+        <img class="x-logo x-logo--lg" src="icons/icon-192-g.png" alt="" width="512" height="512" style="border-radius:22%;object-fit:cover">
+        <h2 id="lkH">Fikro is locked</h2>
+        <button class="x-go x-lock__bio" type="button" id="lkBio" hidden=""><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11a5 5 0 0 1 10 0v2M12 11v6M9 21c-.8-1.6-1.5-3.6-1.5-6M16.5 15c0 2-.4 4-1.2 6M4.5 9a8 8 0 0 1 15 0"></path></svg>Unlock with fingerprint / face</button>
+        <label class="x-field x-lock__pin"><span>PIN</span><input class="x-input" id="lkPin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6" pattern="[0-9]*" aria-describedby="lkMsg"></label>
+        <button class="x-btn2" type="button" id="lkGo">Unlock</button>
+        <p class="x-lock__msg" id="lkMsg" role="alert"></p>
+        <button class="x-link" type="button" id="lkForgot">Forgot PIN?</button>
+        <div class="x-lock__reset" id="lkReset" hidden="">
+          <p><b>Reset Fikro on this device.</b> This erases all tasks, notes, goals and plans stored here, and removes the lock. You can import a backup you exported earlier.</p>
+          <label class="x-field"><span>Type ERASE to confirm</span><input class="x-input" id="lkResetTxt" autocomplete="off"></label>
+          <button class="x-btn2 x-btn2--danger" type="button" id="lkResetGo">Erase and reset</button>
+        </div>
+        <p class="x-hint">Locks the app on this device. Your data stays on the device; Cloudflare Access protects the web address.</p>
+      </div>
+    </div>
+    <div class="x-toast" id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastAct" hidden="">Undo</button></div>
+    <div class="x-fx" id="fx" aria-hidden="true"></div>
+
+    <script src="js/app.js"></script>
+  </body>
+</html>

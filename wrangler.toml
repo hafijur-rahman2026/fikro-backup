@@ -1,0 +1,15 @@
+# Fikro (Cloudflare Pages). Used for local dev/tests and as a record of the preview project's settings.
+# The deployed project's bindings live in the Pages project settings (fikro-preview).
+name = "fikro-preview"
+pages_build_output_dir = "site"
+compatibility_date = "2026-10-12"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "fikro-preview-db"
+database_id = "REPLACE_WITH_D1_ID"   # filled in docs/DEPLOY.md after creation; not a secret
+
+[vars]
+ACCESS_TEAM_DOMAIN = "hafijur00.cloudflareaccess.com"
+ALLOWED_EMAILS = "hafijur00@gmail.com"
+ACCESS_AUD = "REPLACE_WITH_ACCESS_AUD" # the Access app's audience tag; not a secret

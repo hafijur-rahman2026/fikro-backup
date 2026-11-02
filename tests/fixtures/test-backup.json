@@ -1,0 +1,15 @@
+{
+  "app": "fikro", "version": 7, "exported": "2026-11-01T10:00:00.000Z",
+  "tasks": [
+    { "id": "test-t1", "title": "TEST task one", "tag": "Work", "pri": "p2", "due": "2026-11-05", "done": false, "created": 1761980000000, "mod": 1761980000000 },
+    { "id": "test-t2", "title": "TEST task two", "tag": "Personal", "pri": "p3", "due": "", "done": false, "created": 1761980001000, "mod": 1761980001000 },
+    { "id": "test-t3", "title": "TEST task three", "tag": "Work", "pri": "p4", "due": "2026-11-09", "done": false, "created": 1761980002000, "mod": 1761980002000 }
+  ],
+  "notes": [
+    { "id": "test-n1", "title": "TEST note", "body": "Example text only.", "updated": 1761980003000 }
+  ],
+  "goals": [], "projects": [], "plans": {}, "bills": [
+    { "id": "test-b1", "name": "TEST subscription", "cat": "subscription", "amount": 100, "cur": "BDT", "due": "2026-11-20", "rec": "monthly", "created": 1761980004000, "mod": 1761980004000 }
+  ],
+  "lists": [], "archive": [], "trash": [], "log": {}
+}

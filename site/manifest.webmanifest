@@ -1,0 +1,26 @@
+{
+  "name": "Fikro",
+  "short_name": "Fikro",
+  "description": "Personal command center for tasks, notes, reminders, payments, goals and plans.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f5f7",
+  "theme_color": "#121c2e",
+  "lang": "en",
+  "icons": [
+    { "src": "icons/icon-192-g.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512-g.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512-g.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/fikro-g.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "shortcuts": [
+    { "name": "New task", "url": "./?action=new-task" },
+    { "name": "New note", "url": "./?action=new-note" },
+    { "name": "New payment", "url": "./?action=new-payment" },
+    { "name": "Search", "url": "./?action=search" }
+  ],
+  "share_target": { "action": "./share-target", "method": "GET", "params": { "title": "title", "text": "text", "url": "url" } }
+}
