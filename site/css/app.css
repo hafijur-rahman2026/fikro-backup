@@ -1340,3 +1340,19 @@
         .x-cal__d.is-today { background: var(--accent); color: var(--accent-on); font-weight: 600; }
         .x-cal__d.is-today.has-dot::after { background: var(--accent-on); }
       }
+      /* 14.13 F12: first-run name prompt + "Clear examples" (Today), legal links (Settings, Help), delete cloud data */
+      .x-first { position: relative; margin-top: 12px; padding: 14px 14px 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+      .x-first[hidden] { display: none; }
+      .x-first__t { margin: 0; padding-right: 36px; font: var(--type-caption); color: var(--text-secondary); }
+      .x-first__t b { display: block; font: var(--type-label); color: var(--text-primary); }
+      .x-first__row { display: flex; gap: 8px; min-width: 0; }
+      .x-first__row .x-input { flex: 1; min-width: 0; }
+      .x-first__row .x-go { flex: none; }
+      .x-first > .x-btn2 { align-self: flex-start; }
+      .x-first > .x-ins__x { position: absolute; top: 4px; right: 4px; }
+      .x-legal { text-align: center; }
+      .x-legal a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+      .x-delbox { margin-top: 8px; padding: 12px; border-radius: var(--r-m); border: 1px solid var(--stroke-primary); }
+      .x-delbox[hidden] { display: none; }
+      .x-delbox p { margin: 0 0 8px; font: var(--type-small); }
+      .x-delbox .x-field { margin: 8px 0; }

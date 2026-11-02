@@ -17,6 +17,30 @@
   against `ALLOWED_EMAILS`. PUT checks Origin. No secrets are stored anywhere.
 - Status is shown in Settings > Backup > Cloud sync, with "Sync now" and a per-device "Sync this device" switch.
 
+## 14.13: delete cloud data, per-user data (flag, OFF), legal pages
+- `DELETE /api/account` (same Access/ALLOWED_EMAILS check as the other routes, Origin checked like PUT) deletes the caller's
+  `docs` row and all its `snapshots`, returns `{ok:true, deleted:{docs, snapshots}}`. Without PER_USER that is the shared
+  `main` set (every device of every allowed email). In the app: Settings > Backup > Cloud sync > "Delete my cloud data"
+  (type DELETE). The deleting device turns its sync off; another device that then finds the cloud empty (version 0 while
+  it had synced before) turns its own sync off and says so, instead of uploading everything again.
+- `PER_USER` (Pages variable, default unset = OFF). OFF: exactly as before, one `main` row for all `ALLOWED_EMAILS`.
+  `PER_USER=1`: each identity gets its own row `u:<Access JWT sub>` (or `u:<lowercased email>` if the token has no sub).
+  The id is taken from the verified token only. The `main` row is not read, changed or deleted in this mode.
+  Turning it on makes existing devices see an empty cloud: they switch sync off (see above) unless the owner copy runs.
+- `OWNER_EMAIL` (optional, only with `PER_USER=1`): the first call from that email while it has no row yet copies the `main`
+  row and its snapshots to the owner's row once (recorded in table `owner_copy`; never repeated, also not after a delete).
+  **Not enabled anywhere. Needs the owner's approval before PER_USER or OWNER_EMAIL are set.**
+- Migration (additive, idempotent, safe on the live and preview D1; nothing existing changes):
+  ```sql
+  CREATE TABLE IF NOT EXISTS owner_copy (id TEXT PRIMARY KEY, from_id TEXT NOT NULL, at INTEGER NOT NULL);
+  CREATE INDEX IF NOT EXISTS docs_email ON docs (email);
+  ```
+  `wrangler d1 execute <db> --remote --file schema.sql` runs it (all statements are `IF NOT EXISTS`). Without the table the
+  owner copy is simply skipped.
+- Static pages served by the worker's asset fallback: `/privacy`, `/terms`, `/delete-account` (files `privacy.html`, `terms.html`,
+  `delete-account.html`; behind Access on the preview). Linked from Settings and Help, cached by the service worker.
+  Privacy/Terms carry a DRAFT line at the top until the owner approves them; the contact email is a placeholder.
+
 ## Preview (new, separate from live)
 Resources (all free tier, all new):
 - D1 `fikro-preview-db`

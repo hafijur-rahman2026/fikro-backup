@@ -9,7 +9,9 @@ export function makeIssuer({ team = "test-team.cloudflareaccess.com", aud = "tes
   function mint(email, opt = {}) {
     const now = Math.floor(Date.now() / 1000);
     const head = b64u(JSON.stringify({ alg: "RS256", kid, typ: "JWT" }));
-    const pay = b64u(JSON.stringify({ aud: [opt.aud || aud], email, iss: "https://" + (opt.team || team), iat: now, nbf: now, exp: now + (opt.ttl ?? 3600), sub: "test", type: "app" }));
+    // sub: like Access, a stable id per identity (derived from the email); opt.sub overrides it, opt.sub === null leaves it out.
+    const sub = opt.sub === null ? undefined : opt.sub || "test-" + crypto.createHash("sha256").update(String(email)).digest("hex").slice(0, 16);
+    const pay = b64u(JSON.stringify({ aud: [opt.aud || aud], email, iss: "https://" + (opt.team || team), iat: now, nbf: now, exp: now + (opt.ttl ?? 3600), sub, type: "app" }));
     const key = opt.otherKey ? crypto.generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey : privateKey;
     const sig = crypto.sign("RSA-SHA256", Buffer.from(head + "." + pay), key);
     return head + "." + pay + "." + b64u(sig);

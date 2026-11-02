@@ -42,7 +42,9 @@
   const SCENE_THUMB = {"dawn": "data:image/webp;base64,UklGRgYEAABXRUJQVlA4IPoDAACQGwCdASpfAKsAPsFapU0npSOiKjMaqPAYCWVt6zAM65Epf0GbsmzdOWKjWStYNy9H/9rioIY0GRhNNby5/8Oamb07S+HAPBPMiHV46skhltPwssvOQDM/buu8RVpnCyE8O217d69RbQumqCRZwinybhZ4Cpp7ohF51OeftfJ8kswKew4awTzy1e/z6Xs7J9iczHk+hGBqIA+QAu6bDfRQecNFxXOcJUWyaGQEc+pNsuKRJ+6/uK3qtW2bE0143p9YrUPqSrSkbesT99IIM6cYTzDIPyQriSSXW3NZYmdlpsDi/qAAAP7vSbjc5sA5j3oYBV97G0Hp5S+glMx4LfBoP99Pdn8INjqXDim8P3pQVd4Uqy6f3GYpJfF9GjCXkf/WnZ6A6G4TvFpTRJx3kUP8/VHYdMqbNEhUlSbgeHhpfS/jsBY63YMQn08/eKp0aXrGrQb7PlnuuBsiQ4qJgWDgBxI/S4m+Nbfx6Ip6MAWldEcsaCpjT2I4RhVi5Y+f1DQglWHSVy9SDEi6WvYlKJEmxbq0kZryIpqfN95Q69XivOBTkJZfc0E6J6KwssgREPqthAOAC+Ag9OlDvKlg7BMeIMklptv4MPuG0wr7foqe+sRzDZ2pe2Gkj2ivh4Hj1e+Joqz0sWF+VkRE0ukNKcAEkwI9bfBBfa2H2WYp5bHU11YkRSombMT1idO4Guro3kyRobmmZdKAmSWmuky39rvFk8C+TQGf2SsQ3hnqZwxDyxQASgGnwCJt78Col1Gb0541OLR4nHKhqfGf2VEOWol7URktqWyUnHKu82BiL25WAbwhTJmkYae/+B1oskHHpYntelWN5M0uysav8TfjjDJq7Yt5tQN02jH2rTzCgfRv1lL0ptVaNpryWLefelAJpw331JssTYSCUKzsb2WhLjnymSkmfo/Um4TTcUTYNpaeHeOsUKljja7a7GPxBov0CGqgLQnzc5JFaRm2pUtOITT/XbkCcchhsSjJ2bL4TvKRCJo+ayRRTnOUPCokTUMklNJEeKR00lFA3i4ur1/xVsOu0lDi6/Ce8EdiFG3uaaRXtUFDw0NUeqfCXl6XgG34LeKvJoaE/BH4PKlYM7rLD+pk6CozEhQvZs4cypFUjC/daHsoI0BFEKiDcTPJAePIPYr9QLehoqrWkqxNKElVn3sapE0SQQMuI+DyE2gaMBffHAdz5czy5xc9e/l+qTuWbmtN7VJD/Fzwf+wOUniWEybWrStqd1CUJnaa3vJXJ7F8eOKBqGFHugiecLakz4JzJ/MbM5Hy53FeBXxCpLrSQddWaD7pK4eD4ipkK4CEOHJQtjLhHxgcxICWf5xssiE5DRy7Y8xSNjUwAAAA", "morning": "data:image/webp;base64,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", "afternoon": "data:image/webp;base64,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", "evening": "data:image/webp;base64,UklGRqIEAABXRUJQVlA4IJYEAABQGwCdASpfAKsAPsFapk2npTg1KTUaOwAYCWNtyDA7gc1GUPx+LH6OkOwrM8RTTcsxz/YPRww1P71shNHu835KxYqPEJ+ixuWXQY3KiiAm8GLc3p3Ki2n04eVnqje6U7VUF2puPQiwWZ3U83EKyY3FMin8shM/OH6yIQeIHnxqkoh0Nas0kIor7Ajytz0nK8FVj3ASTWQF035WWwTOyxVhfXHB1Lq6ZgvJ2Q4Zj0freyxZjIySFPiNuyEgdKq7qrLJ++KCLAX5WJBe1hfxB0U0tg3PbfcbChtmqI8krsr7xR2/AAD+7lSO+Klwa2M+H69hOau7dc/wnDUdYQxZuq4fii5fah/JIPxknwm25M67HgJHUEEz5vNlZsi9LtFrtQ6U4ce8fCx2Dh5RhYh9WYW5ayumn2WO2f2rqREEuYU8tZmHXOjwFkathkCQAk7qf3T2ElZ6n/7P/vj+OoK8NnhVuCs+O2l9QDa4iqNHtvxZ00bImHIL5ZLrSPkHCOfUAaCwfCtZJzTyhjlDZABfAyPawpH0+pf3LenX+4wIPOKCV6NMUhtBJI1irIoR19lcWYz3I4ZN4IHV/DvHp+KkLHnqjqC0SpvVx06IKYJccKTrMNqUfkw3GhMfE5NUV3dU775pFl6bt61pxdNq8YZAyhWD1NErx/q+pK+YZE48iOVRAxhYqowNL0yjlIJQpIq4UnhLI7l8nGKUdA+WGH4ydWfGwhrJNbw75cSx7HV296g8vUXc+HJUh+iodMB523hb8T51+9WIv1t/tNtKB0Bk6aLrqMWEt6JXNjpWKSM805eS9lUlQrRe3WRTGCnqBSvJ9w71OfJKpnAy1sRppA7wfzhSTJ6PWx/bGfS8rUFpMDT8JBTjRqmarpOChWX8IGayjfNWu+BwpBLsmxgtrlHhHjSJPEEZok9HzwePUVoIptrcClpm3BkqVSzKqkNs2U2czYDP8YB3WrfrUUAS+RmBKrqSPbo48h+WDq6Bhh0FBPaqTKL4fvXB3PFdmMzymmjUu2LccU0e3XxYL43soR0QgkazDN3I0RGCAlVfgmq1Zpta39pGRFs6hg3lGEEzVp6jx2m9jjt2nnqNWVL+Fddh2ScHNpgYATttbGRcP2inBnG6mvRqZU3b3UKmgfkW4xjOwqph10/ftTG+tjJUMS9fdOGbGisD/5JWTobefu98YAikmaH7kB9bPzsKqXWOYcXfEoYJD5apI/ZfnONn/4A9vfsN/wf9N+eVCO5ZPYRfMgxs4v1a0aSV00BwPeJhxD33vnQXVOY1XDtPA6+R/nUOleU4cg0JDnPALNensATfuVNdHPdB82iZpZa8hm+b6IS5rwZ3WYQ34SuAPUqq5IaNZ/Y3Ybfzx3JH50iKmYlCxHs+aNkiHJop3x2qgFQ0IpHXgjRGIVJ9L53IHW/P1jofAu2U9dAh9But+DjBYM3Ic8GRk1M1D3CiAPYt794Szb2ykkWmqP90Bm2pGAzAahpFaRiote9xwuXo+SgVALOmz3J8CrgVAGEorSW1LGGDYuBP0tBpwvkn5kr7ONN4lu1usE/EyOmuZwAA", "night": "data:image/webp;base64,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"};
   const ACCENTS = ["green", "blue", "purple", "rose", "orange", "teal"];
   const TEXT_SIZES = ["s", "m", "l"];
-  const DEFAULT_NAME = "Hafijur";
+  // F12 (14.13): a new install starts without a name and is asked for one. Installs from before 14.13 that never
+  // stored a name keep the old default greeting (written into their settings once, see "Settings" below).
+  const DEFAULT_NAME = "", LEGACY_NAME = "Hafijur";
   const APPEAR_DEFAULTS = { bg: "auto", bgDim: 25, bgAll: false, accent: "green", textSize: "m", name: DEFAULT_NAME, salam: true };
   const GREETS = {
     dawnSalam: [["Assalamu alaikum", "A fresh start"], ["Assalamu alaikum", "Bismillah. A new day begins"], ["Assalamu alaikum", "Fajr calm, clear mind"]],
@@ -343,28 +345,42 @@
     return out;
   }
 
-  function sampleData() {
-    const T = todayIso();
-    return normalise({
+  // F12 (14.13): a new install gets a few neutral, clearly marked examples. Fixed ids ("ex-…") let "Clear examples" find them,
+  // and two new devices that sync share one set instead of doubling it. Installs from before 14.13 keep what they have.
+  function exampleRaw(bn) {
+    const T = todayIso(), L = (e, b) => (bn ? b : e);
+    return {
       tasks: [
-        { title: "Lipid profile test (fasting)", pri: "high", due: addDays(T, 1), tag: "Health", focus: true, notes: "Fast 10–12 hrs before. Water is fine." },
-        { title: "Train to Ishwardi – Burimari Express, seat 41", pri: "med", due: "2026-10-20", tag: "Family" },
-        { title: "Review procurement vendor quotes", pri: "med", due: T, tag: "Work", project: "p-sample", subs: [{ t: "Collect 3 quotes" }, { t: "Compare delivery times" }, { t: "Shortlist" }] },
-        { title: "Buy groceries", pri: "low", due: "", tag: "Personal" }
+        { id: "ex-t1", title: L("Try: tap the circle to complete this task", "চেষ্টা করুন: কাজটি শেষ করতে বৃত্তে ট্যাপ করুন"), pri: "p2", due: T, tag: "Personal", focus: true },
+        { id: "ex-t2", title: L("Try: tap this task to add steps, a note or a reminder", "চেষ্টা করুন: ধাপ, নোট বা রিমাইন্ডার যোগ করতে এই কাজে ট্যাপ করুন"), pri: "p3", due: T, tag: "Personal", subs: [{ id: "ex-s1", t: L("Example step one", "উদাহরণ ধাপ ১") }, { id: "ex-s2", t: L("Example step two", "উদাহরণ ধাপ ২") }] },
+        { id: "ex-t3", title: L("Example: plan something for tomorrow", "উদাহরণ: আগামীকালের জন্য কিছু পরিকল্পনা করুন"), pri: "p3", due: addDays(T, 1), tag: "Work", project: "ex-p1" },
+        { id: "ex-t4", title: L("Example: a task without a date", "উদাহরণ: তারিখ ছাড়া একটি কাজ"), pri: "p4", due: "", tag: "Misc" }
       ],
       notes: [
-        { title: "Cholesterol test", body: "Fast 10–12 hrs before. Water is fine.\nLipid profile = Total cholesterol, LDL, HDL, Triglycerides.", color: "pink", pinned: true, updated: Date.now() },
-        { title: "Procurement ideas", body: "- [ ] Compare at least three vendor quotes\n- [ ] Track delivery times alongside price\n- [x] Ask about bulk discounts", color: "blue", pinned: false, updated: Date.now() - 6e4 },
-        { title: "Quick thoughts", body: "Jot anything here.", color: "yellow", pinned: false, updated: Date.now() - 12e4 }
+        { id: "ex-n1", title: L("Example note", "উদাহরণ নোট"), body: L("This is an example note. Tap it to edit, or tap “Clear examples” on Today to remove every example.", "এটি একটি উদাহরণ নোট। এডিট করতে ট্যাপ করুন, বা সব উদাহরণ সরাতে আজ স্ক্রিনে “উদাহরণ মুছুন” চাপুন।"), color: "yellow", pinned: true, updated: Date.now() },
+        { id: "ex-n2", title: L("Example checklist", "উদাহরণ চেকলিস্ট"), body: L("- [ ] First item\n- [x] A finished item\n- [ ] Start a line with - [ ] to make a tick box", "- [ ] প্রথম আইটেম\n- [x] শেষ হওয়া আইটেম\n- [ ] লাইনের শুরুতে - [ ] দিলে টিক বক্স হয়"), color: "mint", pinned: false, updated: Date.now() - 6e4 }
       ],
-      goals: [{ id: "g-sample", title: "Read 12 books", why: "Learn something new every month", cat: "Learning", horizon: "year", due: T.slice(0, 4) + "-12-31", measure: "count", target: 12, unit: "books", current: 3 }],
-      projects: [{ id: "p-sample", name: "Vendor review", cat: "Work", due: addDays(T, 14), status: "active", ms: [{ t: "Collect quotes", done: true }, { t: "Present shortlist" }] }],
-      bills: [
-        { name: "Internet", cat: "utility", amount: 1500, cur: "BDT", due: addDays(T, 2), rec: "monthly", lead: 3, method: "bKash" },
-        { name: "House rent", cat: "rent", amount: 25000, cur: "BDT", due: addDays(T, 20), rec: "monthly", lead: 5 }
-      ]
-    });
+      goals: [{ id: "ex-g1", title: L("Example goal: read 12 books", "উদাহরণ লক্ষ্য: ১২টি বই পড়া"), why: L("An example goal. Edit it, or clear the examples.", "এটি একটি উদাহরণ লক্ষ্য। এডিট করুন, বা উদাহরণগুলো মুছে দিন।"), cat: "Learning", horizon: "year", due: T.slice(0, 4) + "-12-31", measure: "count", target: 12, unit: L("books", "বই"), current: 3 }],
+      projects: [{ id: "ex-p1", name: L("Example project", "উদাহরণ প্রজেক্ট"), cat: "Work", due: addDays(T, 14), status: "active", ms: [{ t: L("Example milestone", "উদাহরণ মাইলস্টোন"), done: true }, { t: L("Next milestone", "পরের মাইলস্টোন") }] }],
+      bills: [{ id: "ex-b1", name: L("Example payment: Internet bill", "উদাহরণ পেমেন্ট: ইন্টারনেট বিল"), cat: "utility", amount: 1000, cur: "BDT", due: addDays(T, 3), rec: "monthly", lead: 3 }]
+    };
   }
+  function sampleData() {
+    let bn = false;
+    try { bn = /^bn\b/i.test(navigator.language || ""); } catch (e) {}
+    return normalise(exampleRaw(bn));
+  }
+  // An example is untouched while its text is as shipped (in either language). Ticking it off or moving its date is fine;
+  // once you rewrite it, it is yours and "Clear examples" leaves it alone.
+  const EX_COLS = ["tasks", "notes", "goals", "projects", "bills"];
+  const exSig = (c, x) => c === "tasks" ? x.title + "\n" + (x.notes || "") : c === "notes" ? x.title + "\n" + x.body : c === "bills" ? x.name + "\n" + x.amount : c === "goals" ? x.title + "\n" + (x.why || "") : String(x.name || "");
+  let exSigs = null;
+  function isExample(c, x) {
+    if (!x || typeof x.id !== "string" || x.id.slice(0, 3) !== "ex-") return false;
+    if (!exSigs) { exSigs = new Set(); [false, true].forEach((bn) => { const d = normalise(exampleRaw(bn)); EX_COLS.forEach((k) => d[k].forEach((y) => exSigs.add(k + "|" + y.id + "|" + exSig(k, y)))); }); }
+    return exSigs.has(c + "|" + x.id + "|" + exSig(c, x));
+  }
+  const exampleItems = () => { const out = []; EX_COLS.forEach((c) => (state[c] || []).forEach((x) => { if (isExample(c, x)) out.push({ c, id: x.id }); })); return out; };
 
   let migratedFrom = 0;
   function readStore() {
@@ -377,6 +393,16 @@
     if (v < DATA_VERSION) { migratedFrom = v; if (store.get(KEY + "-v" + v + "-backup") == null) store.set(KEY + "-v" + v + "-backup", raw); }
     return d;
   }
+  // F12 (14.13): new install or an existing one? Decided once, before anything is written, and kept in its own key.
+  // Existing = anything BirdsVee/Fikro stored before (data, settings or the sync side table).
+  const INSTALL_KEY = "fikro-install";
+  const installKind = (() => {
+    const k = store.get(INSTALL_KEY);
+    if (k === "new" || k === "existing") return k;
+    const v = [KEY, "hafijur-app", SET_KEY, THEME_KEY, "fikro-sync-v1", "fikro-lock"].some((x) => store.get(x) != null) ? "existing" : "new";
+    store.set(INSTALL_KEY, v);
+    return v;
+  })();
   let state = null, loadProblem = false, recovered = "", bootSeeded = false;
   var syncApi = null; // v14.11 cloud sync, set up further down
   try { state = readStore(); }
@@ -420,6 +446,13 @@
     taskSub: "today", pinChips: [], hijriAdj: -1 /* v7 */ }, APPEAR_DEFAULTS, (() => { try { return JSON.parse(store.get(SET_KEY) || "{}") || {}; } catch (e) { return {}; } })());
   if ([0, 1, 6].indexOf(+settings.weekStart) < 0) settings.weekStart = 6;
   settings.weekStart = +settings.weekStart;
+  // F12: an install from before 14.13 whose settings have no name field (or no settings at all) greeted "Hafijur" by
+  // default. Keep that greeting by writing it once; a name that was saved (even an empty one) is left as it is.
+  let legacyNameSet = false;
+  if (installKind === "existing") {
+    let raw = null; try { raw = JSON.parse(store.get(SET_KEY) || "null"); } catch (e) { raw = null; }
+    if (!raw || typeof raw !== "object" || typeof raw.name !== "string") { settings.name = LEGACY_NAME; legacyNameSet = true; }
+  }
   normAppearance(settings);
   if (["planner", "goals", "projects"].indexOf(settings.planSeg) < 0) settings.planSeg = "planner";
   if (["day", "week", "month", "year"].indexOf(settings.planView) < 0) settings.planView = "day";
@@ -433,7 +466,7 @@
   if (!Array.isArray(settings.pinChips)) settings.pinChips = [];
   { const a = Math.round(+settings.hijriAdj); settings.hijriAdj = isFinite(a) && settings.hijriAdj !== null && settings.hijriAdj !== "" ? Math.max(-2, Math.min(2, a)) : -1; }
   function saveSettings() { store.set(SET_KEY, JSON.stringify(settings)); if (syncApi) syncApi.onSaved(); }
-  if (store.get(SET_KEY) == null) saveSettings();
+  if (store.get(SET_KEY) == null || legacyNameSet) saveSettings();
 
   /* ================= Smart input parser ================= */
   const WD3 = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
@@ -860,6 +893,35 @@
     $("greet").textContent = g.title; $("greetSub").textContent = g.sub;
     bgState.period = g.period;
   }
+  /* F12 (14.13): first run. A new install is asked (once, optional) what to call you, and Today offers "Clear examples"
+     while untouched example items are left. Existing installs never see the name card. */
+  const nameAskDue = () => installKind === "new" && !settings.name && !settings.nameAsked;
+  function renderFirstRun() {
+    const nc = $("nameCard"), ec = $("exCard");
+    if (nc) nc.hidden = !nameAskDue();
+    if (ec) ec.hidden = !exampleItems().length;
+    const sb = $("sExClear"); if (sb) sb.disabled = !exampleItems().length;
+  }
+  function clearExamples() {
+    const gone = exampleItems(); if (!gone.length) return 0;
+    const ids = new Set(gone.map((x) => x.c + "|" + x.id));
+    EX_COLS.forEach((c) => { state[c] = (state[c] || []).filter((x) => !ids.has(c + "|" + x.id)); });
+    const pids = new Set(state.projects.map((p) => p.id)), gids = new Set(state.goals.map((g) => g.id));
+    state.tasks.forEach((t) => { if (t.project && t.project.slice(0, 3) === "ex-" && !pids.has(t.project)) t.project = ""; if (t.goal && t.goal.slice(0, 3) === "ex-" && !gids.has(t.goal)) t.goal = ""; });
+    state.projects.forEach((p) => { if (p.goal && p.goal.slice(0, 3) === "ex-" && !gids.has(p.goal)) p.goal = ""; });
+    save(); flushSave(); renderAll(); renderFirstRun();
+    toast(settings.lang === "bn" ? "উদাহরণগুলো মুছে ফেলা হয়েছে" : "Examples cleared");
+    return gone.length;
+  }
+  function saveAskedName(v) {
+    settings.nameAsked = true;
+    if (v != null) settings.name = cleanName(v);
+    saveSettings(); renderGreeting(); renderFirstRun();
+    if (overlays.indexOf($("settings")) > -1) paintAppearance();
+  }
+  $("nameCard").addEventListener("submit", (e) => { e.preventDefault(); const v = cleanName($("nameIn").value); saveAskedName(v || null); });
+  $("nameSkip").onclick = () => saveAskedName(null);
+  $("exClear").onclick = () => clearExamples();
   // Called every minute and on resume: crossfade when the period changes.
   function bgTick() {
     const p = periodOf(clock());
@@ -1178,7 +1240,7 @@
       $("streak").textContent = (sk ? "🔥 " : "") + sk;
       $("streakLbl").textContent = sk ? "day streak" : "streak · finish one today";
     }
-    renderInstallBanner(); renderInboxChip(); renderInsights(now); renderNextUp(now); renderDeen(now); renderBillLine(now);
+    renderFirstRun(); renderInstallBanner(); renderInboxChip(); renderInsights(now); renderNextUp(now); renderDeen(now); renderBillLine(now);
     $("glance").hidden = $("nextUp").hidden && $("deenLine").hidden && $("billLine").hidden; // v9: one card for what is next
     // Focus
     const focus = pinFirst(sortGroup("today", openFocus()));
@@ -2501,9 +2563,13 @@
     $("setMsg").textContent = "";
     applyThemeButtons(); paintAppearance(); $("sStart").value = settings.start; $("sWeek").value = String(settings.weekStart);
     paintBinButtons(); paintStorage(); $("sHijri").value = String(hijriAdj()); paintHijriHint();
-    setFine(); renderNotifState(); paintV6Settings(); if (syncApi) syncApi.paint();
+    setFine(); renderNotifState(); paintV6Settings(); renderFirstRun(); if (syncApi) syncApi.paint();
     openOverlay($("settings"), null);
   }
+  $("sExClear").onclick = () => {
+    const n = clearExamples();
+    $("setMsg").textContent = n ? (settings.lang === "bn" ? bnDigits(String(n)) + "টি উদাহরণ মুছে ফেলা হয়েছে।" : n + (n === 1 ? " example removed." : " examples removed.")) : (settings.lang === "bn" ? "কোনো উদাহরণ বাকি নেই।" : "No example items left.");
+  };
   function applyThemeButtons() { const v = currentTheme(); $$("#sTheme button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === v)); }
   $$(".js-settings").forEach((b) => { b.onclick = openSettings; });
   $("closeSet").onclick = () => closeOverlay($("settings"), false);
@@ -2527,7 +2593,7 @@
     if (document.activeElement !== $("sName")) $("sName").value = settings.name;
     $("sSalam").checked = settings.salam;
   }
-  function setAppearance(k, v) { settings[k] = v; normAppearance(settings); saveSettings(); applyAppearance(false); paintAppearance(); if (k === "name" || k === "salam") renderGreeting(); }
+  function setAppearance(k, v) { settings[k] = v; if (k === "name") settings.nameAsked = true; normAppearance(settings); saveSettings(); applyAppearance(false); paintAppearance(); if (k === "name" || k === "salam") { renderGreeting(); renderFirstRun(); } }
   $("sBgMode").onclick = (e) => {
     const b = e.target.closest("button"); if (!b) return;
     setAppearance("bg", b.dataset.v === "fixed" ? (SCENES.indexOf(settings.bg) > -1 ? settings.bg : periodOf(clock())) : b.dataset.v);
@@ -3512,11 +3578,11 @@
   }
 
   /* ================= v6 Pinned quick links ================= */
+  // F12: installs from before 14.13 keep the links they always had; a new install starts with general ones only.
   const DEFAULT_LINKS = [
     { name: "Gmail", url: "https://mail.google.com/" },
-    { name: "Calendar", url: "https://calendar.google.com/" },
-    { name: "Rail Sheba", url: "https://eticket.railway.gov.bd/" }
-  ];
+    { name: "Calendar", url: "https://calendar.google.com/" }
+  ].concat(installKind === "existing" ? [{ name: "Rail Sheba", url: "https://eticket.railway.gov.bd/" }] : []);
   function cleanLinks(a) {
     const okUrl = (u) => { try { const x = new URL(u); return x.protocol === "https:" && /\./.test(x.hostname) && !/[\s<>"]/.test(u); } catch (e) { return false; } };
     return (Array.isArray(a) ? a : []).map((x) => ({ name: String((x && x.name) || "").replace(/\s+/g, " ").trim().slice(0, 24), url: String((x && x.url) || "").trim() }))
@@ -4722,6 +4788,20 @@
   Object.assign(BN, {"Help": "সাহায্য", "Help & guide": "সাহায্য ও গাইড", "How every part of BirdsVee works": "BirdsVee-র সব অংশ কীভাবে কাজ করে"}); // v12
   const BN143 = {"Upcoming": "সামনে", "Plan": "প্ল্যান", "Quick add to today": "আজকের জন্য দ্রুত যোগ করুন", "Add task": "কাজ যোগ করুন", "Add": "যোগ করুন", "Sections": "সেকশন", "⭐ Top 3 focus": "⭐ আজকের সেরা ৩", "Top 3 focus": "আজকের সেরা ৩", "Overdue": "সময় পার হয়ে গেছে", "🌙 Shut down the day": "🌙 আজকের মতো শেষ", "Shut down the day": "আজকের মতো শেষ", "Review, roll over, pick tomorrow's top 3": "একবার দেখে নিন, বাকি কাজ কালকে নিন, কালকের সেরা ৩ ঠিক করুন", "Edit task:": "কাজ এডিট:", "Edit task": "কাজ এডিট করুন", "✓ Done": "✓ হয়ে গেছে", "Done": "হয়ে গেছে", "Drag to reorder": "টেনে সাজান", "Work": "অফিস", "Finance": "টাকাপয়সা", "Learning": "পড়াশোনা", "P2 High": "P2 গুরুত্বপূর্ণ", "P4 Low": "P4 কম জরুরি", "High priority": "বেশি জরুরি", "Low priority": "কম জরুরি", "Priority": "গুরুত্ব", "Someday": "পরে কোনো সময়", "Due this week": "এই সপ্তাহে দিতে হবে", "By priority": "গুরুত্ব অনুযায়ী", "Filter tasks (try “bills”, “overdue”, “#work”)": "কাজ ফিল্টার করুন", "Filter tasks": "কাজ ফিল্টার করুন", "Filter by priority": "গুরুত্ব দিয়ে ফিল্টার", "Filter by category": "ক্যাটাগরি দিয়ে ফিল্টার", "👉 Swipe right to complete, 👈 left to delete. Hold or drag ⋮⋮ to reorder. Tap a task to edit.": "👉 ডানে সোয়াইপ করলে শেষ, 👈 বামে করলে ডিলিট। ⋮⋮ ধরে টেনে সাজান। এডিট করতে কাজে ট্যাপ করুন।", "Got it": "ঠিক আছে", "Completed": "শেষ হয়েছে", "Archive completed": "শেষগুলো আর্কাইভ করুন", "Projects": "প্রজেক্ট", "Quarter": "তিন মাস", "Top 3 priorities": "সবচেয়ে জরুরি ৩টি", "Schedule": "শিডিউল", "Mood": "মন কেমন", "Paused": "থেমে আছে", "On hold": "আপাতত বন্ধ", "Linked tasks": "যুক্ত কাজ", "Filter notes": "নোট ফিল্টার করুন", "Filter notes (try “meeting”, “#label”, “photo”)": "নোট ফিল্টার করুন", "Jot a quick note… (first line becomes the title)": "দ্রুত কিছু লিখুন… (প্রথম লাইনটা শিরোনাম হবে)", "Save note": "নোট সেভ করুন", "Edit note": "নোট এডিট করুন", "Share note": "নোট শেয়ার করুন", "Archive note": "নোট আর্কাইভ করুন", "Add image": "ছবি যোগ করুন", "Empty page": "ফাঁকা পেজ", "Agenda, notes, actions": "আলোচনা, নোট, যা করতে হবে", "Or start from a template": "অথবা টেমপ্লেট দিয়ে শুরু করুন", "💳 Renewals & payments": "💳 বিল ও পেমেন্ট", "Renewals & payments": "বিল ও পেমেন্ট", "Mark paid": "পরিশোধ হয়েছে", "Paid": "পরিশোধ", "Due soon": "শিগগির দিতে হবে", "Repeat": "রিপিট", "Repeats": "রিপিট", "Renews automatically": "অটো রিনিউ হয়", "Category": "ক্যাটাগরি", "Weekly": "প্রতি সপ্তাহে", "Monthly": "প্রতি মাসে", "Quarterly": "প্রতি ৩ মাসে", "Yearly": "প্রতি বছর", "🏠 Rent": "🏠 বাসা ভাড়া", "💡 Utility bill": "💡 বিদ্যুৎ/গ্যাস/পানির বিল", "🏦 Loan / EMI": "🏦 লোন / কিস্তি", "Appearance": "দেখার ধরন", "Light": "লাইট", "Dark": "ডার্ক", "Fixed scene": "একটি ছবি", "Pick a fixed scene": "একটি ছবি বাছুন", "Background dim & blur": "ব্যাকগ্রাউন্ড ঝাপসা করুন", "Accent colour": "প্রধান রং", "Default": "সাধারণ", "Greeting name": "শুভেচ্ছায় আপনার নাম", "Greet with “Assalamu alaikum” at dawn": "ভোরে “আসসালামু আলাইকুম” দিয়ে শুরু", "Today layout": "আজ পেজের লেআউট", "Compact": "ছোট করে", "Detailed adds the quote, progress ring and weekly stats.": "বিস্তারিত দিলে উক্তি, অগ্রগতি আর সপ্তাহের হিসাব দেখাবে।", "Turn on App Lock": "অ্যাপ লক চালু করুন", "Lock now": "এখনই লক করুন", "BirdsVee is locked": "BirdsVee লক করা আছে", "Use fingerprint or face": "ফিঙ্গারপ্রিন্ট বা ফেস লক ব্যবহার করুন", "Unlock with fingerprint / face": "ফিঙ্গারপ্রিন্ট / ফেস দিয়ে আনলক", "Lock again after leaving the app": "অ্যাপ থেকে বের হলে আবার লক হবে", "Immediately": "সাথে সাথে", "Full screen, offline, one tap from your home screen.": "ফুল স্ক্রিন, ইন্টারনেট ছাড়াই, হোম স্ক্রিন থেকে এক ট্যাপে।", "Add to Home Screen": "হোম স্ক্রিনে যোগ করুন", "Allow notifications": "নোটিফিকেশন চালু করুন", "Show prayer times on Today (Dhaka)": "আজ পেজে নামাজের সময় দেখান (ঢাকা)", "Hijri date adjustment": "হিজরি তারিখ ঠিক করুন", "Storage": "স্টোরেজ", "Keep data persistent": "ডেটা যেন মুছে না যায়", "Recovery copies": "রিকভারি কপি", "Erase and reset": "সব মুছে রিসেট", "Saved on this device. Export a backup anytime.": "এই ডিভাইসেই সেভ থাকে। যেকোনো সময় ব্যাকআপ নিন।", "Save": "সেভ", "Save and close": "সেভ করে বন্ধ করুন", "Saved": "সেভ হয়েছে", "Back": "পেছনে", "Next": "পরের", "Edit…": "এডিট…", "Remind me": "মনে করিয়ে দিন", "Roll over to tomorrow": "কালকে নিয়ে যান", "Move all to today": "সব আজকে নিন", "Plan the week": "সপ্তাহের প্ল্যান করুন", "Open project": "প্রজেক্ট খুলুন", "day streak": "দিন টানা", "No matches": "কিছু পাওয়া যায়নি", "Good afternoon": "শুভ দুপুর", "Good night": "শুভ রাত", "Rise and shine": "চলুন, শুরু করি", "One clear step at a time": "এক এক করে, ধীরে ধীরে", "Steady wins the day": "ধীরে হলেও নিয়মিত", "Time to wind down": "এবার একটু বিশ্রাম", "Wrap up and reflect": "গুছিয়ে নিন, একটু ভাবুন", "Finish light, rest well": "হালকা কাজ সেরে বিশ্রাম নিন", "Undo": "আনডু", "Restored": "ফিরিয়ে আনা হয়েছে", "Auto": "অটো", "Auto (Misc)": "অটো (অন্যান্য)", "Filter": "ফিল্টার", "Filter items": "আইটেম ফিল্টার", "Pick a task for priority 1": "১ নম্বরের জন্য কাজ বাছুন", "Pick a task for priority 2": "২ নম্বরের জন্য কাজ বাছুন", "Pick a task for priority 3": "৩ নম্বরের জন্য কাজ বাছুন", "Priority 1": "১ নম্বর", "Priority 2": "২ নম্বর", "Priority 3": "৩ নম্বর", "Mark priority 1 done": "১ নম্বর শেষ", "Mark priority 2 done": "২ নম্বর শেষ", "Mark priority 3 done": "৩ নম্বর শেষ", "Scenic": "ছবি", "Hark": "Hark", "Calm sky gradient, no photos.": "শান্ত আকাশি রং, ছবি ছাড়া।", "Microphone blocked": "মাইক্রোফোনের অনুমতি নেই", "Lists": "লিস্ট", "New list": "নতুন লিস্ট", "List": "লিস্ট", "peach": "পিচ", "Look back": "পেছনে ফিরে দেখা", "Loose ends": "বাকি কাজ", "Which 3 tasks would make today a good day?": "কোন ৩টা কাজ করলে আজকের দিনটা ভালো যাবে?", "Pick Top 3": "সেরা ৩ বাছুন", "Do today": "আজই করি", "Close the day": "আজকের মতো শেষ", "Nothing done yet today. Finish this in 5 minutes to get going.": "আজ এখনো কিছু শেষ হয়নি। ৫ মিনিটে এটা সেরে শুরু করুন।", "A good point to pause and reset.": "একটু থেমে নতুন করে শুরু করার ভালো সময়।", "Move them to tomorrow and pick tomorrow’s Top 3?": "কালকে নিয়ে কালকের সেরা ৩ ঠিক করবেন?", "Nice, one done": "দারুণ, একটা শেষ", "Moved to today": "আজকে আনা হলো", "Calm sky gradient.": "শান্ত আকাশি রং।", "Same design over a photo of the time of day.": "একই ডিজাইন, পেছনে সময়ের সাথে মিলিয়ে ছবি।"};
   Object.assign(BN, BN143); // 14.3 Bangladesh Bangla
+  Object.assign(BN, { // 14.13 first run (F12), delete cloud data (F03), legal links (F04)
+    "What should we call you?": "আপনাকে কী নামে ডাকব?",
+    "Optional. It's used in the greeting; change it any time in Settings.": "ঐচ্ছিক। শুভেচ্ছায় এটি দেখাবে; সেটিংসে যেকোনো সময় বদলাতে পারবেন।",
+    "Your name": "আপনার নাম", "Example items": "উদাহরণ আইটেম", "These are example items": "এগুলো উদাহরণ আইটেম",
+    "They show how BirdsVee works. Clear them when you're ready to start.": "এগুলো দেখায় BirdsVee কীভাবে কাজ করে। শুরু করতে প্রস্তুত হলে মুছে দিন।",
+    "Clear examples": "উদাহরণ মুছুন",
+    "Removes only the example items BirdsVee started with that you haven't changed.": "BirdsVee-র শুরুর যে উদাহরণগুলো আপনি বদলাননি, শুধু সেগুলো মোছে।",
+    "Delete my cloud data": "আমার ক্লাউড ডেটা মুছুন", "Delete your cloud data?": "আপনার ক্লাউড ডেটা মুছবেন?",
+    "This removes the cloud copy and all daily snapshots, for every device that syncs with it. It can't be undone. The data on this device stays, unless you also tick the box below. Sync is turned off on this device afterwards, so it doesn't upload again. Your other devices keep what they have and stop syncing at their next check.":
+      "এতে ক্লাউড কপি আর সব দৈনিক স্ন্যাপশট মুছে যাবে, যত ডিভাইস এর সাথে সিঙ্ক করে সবার জন্য। এটি আর ফেরানো যাবে না। নিচের বক্সে টিক না দিলে এই ডিভাইসের ডেটা থেকে যাবে। এরপর এই ডিভাইসে সিঙ্ক বন্ধ হবে, যাতে আবার আপলোড না হয়। অন্য ডিভাইসগুলোর ডেটা যেমন আছে থাকবে, পরের চেকে সেগুলোর সিঙ্কও বন্ধ হবে।",
+    "Also clear the data on this device": "এই ডিভাইসের ডেটাও মুছুন", "Type DELETE to confirm": "নিশ্চিত করতে DELETE লিখুন",
+    "Delete cloud data": "ক্লাউড ডেটা মুছুন", "Privacy": "গোপনীয়তা", "Terms": "শর্তাবলি", "Delete account": "অ্যাকাউন্ট মুছুন"
+  });
+  [["Save", "সেভ"], ["Skip", "এড়িয়ে যান"], ["Cancel", "বাতিল"]].forEach(([k, v]) => { if (BN[k] == null) BN[k] = v; });
   Object.assign(BN, { // 14.12 local-only reset (F09) and snapshot restore (F10)
     "Reset BirdsVee on this device only.": "শুধু এই ডিভাইসে BirdsVee রিসেট করুন।",
     "This erases all tasks, notes, goals and plans stored here, and removes the lock. Your cloud copy is not touched. Turn on Cloud sync in Settings to download it again, or import a backup.": "এতে এখানে রাখা সব কাজ, নোট, লক্ষ্য আর পরিকল্পনা মুছে যাবে, লকও উঠে যাবে। আপনার ক্লাউড কপিতে হাত দেওয়া হবে না। আবার নামাতে সেটিংসে ক্লাউড সিঙ্ক চালু করুন, অথবা একটি ব্যাকআপ ইমপোর্ট করুন।",
@@ -5579,6 +5659,7 @@
     $("helpIntro").textContent = L("Tap a topic to see how it works.", "কোনো বিষয়ে ট্যাপ করে দেখুন কীভাবে কাজ করে।");
     $("helpClose").textContent = L("Close", "বন্ধ");
     $("helpKeys").textContent = L("Keyboard shortcuts", "কিবোর্ড শর্টকাট");
+    $("helpPrivacy").textContent = L("Privacy", "গোপনীয়তা"); $("helpTerms").textContent = L("Terms", "শর্তাবলি"); $("helpDelAcct").textContent = L("Delete account", "অ্যাকাউন্ট মুছুন"); // F04
     $("helpList").innerHTML = HELP.map((h) => {
       const t = bn ? h.bn : h.en;
       return '<details class="x-help__sec" data-k="' + h.k + '"' + (h.k === openKey ? " open" : "") + '><summary><span class="x-help__ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="' + h.icon + '" /></svg></span><b>' + t[0] + '</b><svg class="i chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></summary><div class="x-help__body">' + t[1] + "</div></details>";
@@ -5736,7 +5817,7 @@
     bn: ["সকালের ব্রিফ", "<p>প্রতিদিন ব্রিফের সময়ের পরে প্রথমবার BirdsVee খুললে দিনের ছোট সারাংশ পাবেন: সেরা ৩, সময় দেওয়া কাজ, আজ আর যা আছে, বাকি পড়া কাজ, পেমেন্ট আর বাজারের লিস্ট।</p><ul><li><b>সময় বদলাতে বা বন্ধ করতে:</b> সেটিংস → কাজ ও দ্বীন → সকালের ব্রিফ।</li><li><b>যেকোনো সময় খুলুন:</b> আজ স্ক্রিনের ☀ বাটন, বা <b>B</b> চাপুন।</li><li><b>BirdsVee বন্ধ থাকলেও মনে করাতে:</b> সেটিংস → ক্যালেন্ডারে প্রতিদিনের রিমাইন্ডার যোগ করুন। অ্যালার্টয় ট্যাপ করলে ব্রিফ খুলবে।</li><li>ব্রিফে কোনো কাজে ট্যাপ করলে এডিট করা যায়। <b>সব আজকে আনুন</b> বাকি কাজগুলো আজকে নিয়ে আসে।</li></ul>"] });
 
   // one source of truth: the version number below fills every .js-ver / .js-verfull in the UI
-  const APP_VERSION = "14.12", APP_BUILT = "2026-11-02";
+  const APP_VERSION = "14.13", APP_BUILT = "2026-11-03";
   $$(".js-ver").forEach((e) => { e.textContent = "v" + APP_VERSION; });
   const paintVer = () => $$(".js-verfull").forEach((e) => { const bn = settings.lang === "bn"; e.textContent = bn ? "BirdsVee ভার্সন " + bnDigits(APP_VERSION) + " · আপডেট " + bnDigits(APP_BUILT) : "BirdsVee version " + APP_VERSION + " · updated " + new Date(APP_BUILT + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }); });
   paintVer();
@@ -5924,7 +6005,9 @@
       delete data.app; delete data.version;
       return { app: "fikro", sync: 1, version: DATA_VERSION, at: now(), device: meta.dev, data, prefs: myPrefs(), meta: meta.map };
     }
-    const wins = (a, b) => a.t > b.t || (a.t === b.t && String(a.h || "") > String(b.h || "")); // deterministic tie-break
+    // Deterministic tie-break; on equal times a real entry beats a built-in sample one (14.13: a new install's empty name
+    // must not replace an existing device's name when both first sync at the same time).
+    const wins = (a, b) => a.t > b.t || (a.t === b.t && (!a.s && !!b.s || (!a.s === !b.s && String(a.h || "") > String(b.h || ""))));
     // Merge a cloud copy into this device. Returns { changed: device data changed, push: cloud lacks something }
     function merge(doc, remoteHasData) {
       const lmap = meta.map, rmap = (doc && doc.meta) || {}, rdata = (doc && doc.data) || {};
@@ -5991,7 +6074,7 @@
     function wouldWipe(rmap) {
       let live = 0, kill = 0;
       Object.keys(rmap || {}).forEach((k) => {
-        const r = rmap[k]; if (!r || r.del || r.s || /^(tags|prefs)\|/.test(k)) return;
+        const r = rmap[k]; if (!r || r.del || r.s || /^(tags|prefs)\|/.test(k) || /^(tasks|notes|goals|projects|bills)\|ex-/.test(k)) return; // 14.13: examples (ex-…) don't count either
         live++; const l = meta.map[k]; if (l && l.del && wins(l, r)) kill++;
       });
       return kill >= 5 && kill >= 0.9 * live ? { kill, live } : null;
@@ -5999,7 +6082,7 @@
     const halt = (code) => { const e = new Error(code); e.code = code; return e; };
     async function run(why) {
       loadMeta();
-      if (!meta.enabled || unavailable || !/^https?:$/.test(location.protocol)) return paint();
+      if (!meta.enabled || unavailable || delBusy || !/^https?:$/.test(location.protocol)) return paint();
       if (!navigator.onLine) { status = "offline"; return paint(); }
       if (busy) { again = true; return; }
       if (pending()) { schedule(4000); return; }
@@ -6014,6 +6097,9 @@
           if (g.status !== 200) throw new Error("server " + g.status);
           if (g.j.serverTime) meta.skew = Math.round(g.j.serverTime - (t1 + Date.now()) / 2);
           lastPull = Date.now();
+          // F03 (14.13): the cloud copy is gone although this device had synced with it: it was deleted (Settings >
+          // "Delete my cloud data" on some device). Don't upload everything again; turn sync off here and say so.
+          if (!g.j.doc && !g.j.version && meta.base > 0) throw halt("gone");
           let push = meta.dirty || !g.j.version;
           if (g.j.doc && g.j.version !== meta.base) {
             if (pending()) { busy = false; schedule(4000); return; }
@@ -6037,6 +6123,7 @@
         blocked = null; meta.last = Date.now(); meta.lastErr = ""; saveMeta(); status = meta.dirty ? "pending" : "ok";
       } catch (e) {
         if (e.code === "reset") { /* localReset() already set the status */ }
+        else if (e.code === "gone") { localReset(false); meta.gone = 1; saveMeta(); } // data on this device is kept
         else if (e.code === "blocked") status = "blocked"; // nothing sent; the device and the cloud keep their data
         else if (e.code === "unavailable") { unavailable = true; status = "unavailable"; }
         else if (e.code === "signin") status = "signin";
@@ -6052,6 +6139,7 @@
     const ago = (ms) => { const s = Math.max(0, Math.round((Date.now() - ms) / 1000)); if (s < 60) return L("just now", "এইমাত্র"); const m = Math.round(s / 60); if (m < 60) return L(m + " min ago", bnDigits(String(m)) + " মিনিট আগে"); const h = Math.round(m / 60); if (h < 48) return L(h + " h ago", bnDigits(String(h)) + " ঘণ্টা আগে"); return new Date(ms).toLocaleDateString("en-GB", { day: "numeric", month: "short" }); };
     function text() {
       if (!/^https?:$/.test(location.protocol)) return L("Cloud sync works when BirdsVee is opened from its website.", "ওয়েবসাইট থেকে BirdsVee খুললে ক্লাউড সিঙ্ক চলে।");
+      if (!meta.enabled && meta.gone) return L("Your cloud data was deleted, so sync was turned off on this device. Your data here is kept. Turn sync on to start a new cloud copy from this device.", "আপনার ক্লাউড ডেটা মুছে ফেলা হয়েছে, তাই এই ডিভাইসে সিঙ্ক বন্ধ করা হয়েছে। এখানকার ডেটা থেকে গেছে। এই ডিভাইস থেকে নতুন ক্লাউড কপি শুরু করতে সিঙ্ক চালু করুন।");
       if (!meta.enabled) return L("Off on this device. Changes stay here only.", "এই ডিভাইসে বন্ধ। পরিবর্তন শুধু এখানে থাকে।");
       if (status === "unavailable") return L("Cloud sync isn't available on this address.", "এই ঠিকানায় ক্লাউড সিঙ্ক নেই।");
       if (status === "busy") return L("Syncing…", "সিঙ্ক হচ্ছে…");
@@ -6088,7 +6176,7 @@
       status = "idle"; paint();
     }
     if ($("sSyncNow")) $("sSyncNow").onclick = () => { unavailable = false; run("button"); };
-    if ($("sSyncOn")) $("sSyncOn").onchange = function () { loadMeta(); meta.enabled = this.checked; saveMeta(); paint(); if (meta.enabled) run("toggle"); };
+    if ($("sSyncOn")) $("sSyncOn").onchange = function () { loadMeta(); meta.enabled = this.checked; if (meta.enabled) delete meta.gone; saveMeta(); paint(); if (meta.enabled) run("toggle"); };
     if ($("sSyncForce")) $("sSyncForce").onclick = () => {
       if (!confirm(L("Send anyway? The items deleted on this device are then removed from the cloud and from your other devices at their next sync. The cloud keeps daily snapshots for 30 days.", "তবুও পাঠাবেন? এই ডিভাইসে মোছা আইটেমগুলো তখন ক্লাউড থেকে আর পরের সিঙ্কে অন্য ডিভাইস থেকেও মুছে যাবে। ক্লাউডে ৩০ দিনের দৈনিক স্ন্যাপশট থাকে।"))) return;
       loadMeta(); meta.allowBulk = true; saveMeta(); run("force");
@@ -6097,6 +6185,47 @@
       if (!confirm(L("Get the cloud copy back? This device downloads your cloud data again and merges it with what is here. Nothing is deleted from the cloud.", "ক্লাউড কপি ফেরত আনবেন? এই ডিভাইস আবার ক্লাউডের ডেটা নামিয়ে এখানে যা আছে তার সাথে মিলিয়ে নেবে। ক্লাউড থেকে কিছু মোছা হবে না।"))) return;
       localReset(true); run("rejoin");
     };
+
+    /* F03 (14.13): "Delete my cloud data". The server deletes the cloud copy and all its snapshots (DELETE /api/account);
+       then this device's sync is turned off and its side table starts over (localReset), so nothing goes up again.
+       Optionally this device's data is cleared too (like "Start fresh"). Another device that later finds the cloud empty
+       although it had synced before turns its own sync off instead of uploading (see "gone" in run()). */
+    let delBusy = false;
+    async function deleteCloud(clearLocal) {
+      if (delBusy) return { ok: false, msg: "" };
+      if (!/^https?:$/.test(location.protocol)) return { ok: false, msg: L("Cloud data can be deleted when BirdsVee is opened from its website.", "ওয়েবসাইট থেকে BirdsVee খুললে ক্লাউড ডেটা মোছা যায়।") };
+      if (!navigator.onLine) return { ok: false, msg: L("You're offline. Connect to the internet to delete your cloud data.", "আপনি অফলাইনে। ক্লাউড ডেটা মুছতে ইন্টারনেটে যুক্ত হন।") };
+      delBusy = true; epoch++; clearTimeout(timer); again = false; // a sync already in flight is dropped (see epoch)
+      try {
+        for (let i = 0; busy && i < 150; i++) await new Promise((res) => setTimeout(res, 100));
+        const r = await call("DELETE", null, "api/account");
+        if (r.status !== 200 || !r.j.ok) throw new Error("server " + r.status);
+        localReset(false);
+        if (clearLocal) { state = emptyState(); save(); flushSave(); gcImagesSoon(); renderAll(); }
+        const d = r.j.deleted || {}, s = +d.snapshots || 0;
+        return { ok: true, deleted: d, msg: L("Your cloud data was deleted (" + (d.docs ? "the cloud copy and " : "") + s + (s === 1 ? " snapshot" : " snapshots") + "). Sync is now off on this device" + (clearLocal ? " and its data was cleared." : "; its data is still here."),
+          "আপনার ক্লাউড ডেটা মুছে ফেলা হয়েছে (" + (d.docs ? "ক্লাউড কপি আর " : "") + bnDigits(String(s)) + "টি স্ন্যাপশট)। এই ডিভাইসে সিঙ্ক এখন বন্ধ" + (clearLocal ? ", আর এর ডেটাও মোছা হয়েছে।" : "; এর ডেটা এখানেই আছে।")) };
+      } catch (e) {
+        const msg = e && e.code === "signin" ? L("Sign-in needed. Reload BirdsVee to sign in, then try again.", "সাইন-ইন দরকার। BirdsVee রিলোড করে সাইন-ইন করুন, তারপর আবার চেষ্টা করুন।")
+          : e && e.code === "unavailable" ? L("Deleting cloud data isn't available on this address.", "এই ঠিকানায় ক্লাউড ডেটা মোছা যায় না।")
+          : L("Couldn't delete the cloud data", "ক্লাউড ডেটা মোছা যায়নি") + (e && e.message ? " (" + String(e.message).slice(0, 80) + ")" : "") + L(". Nothing was changed.", "। কিছুই বদলানো হয়নি।");
+        if (meta.enabled) schedule(1500); // carry on syncing as before
+        return { ok: false, msg };
+      } finally { delBusy = false; paint(); }
+    }
+    if ($("sDelCloud")) {
+      const box = $("sDelBox"), msg = $("sDelMsg");
+      const show = (on) => { box.hidden = !on; $("sDelCloud").setAttribute("aria-expanded", on ? "true" : "false"); if (on) { $("sDelTxt").value = ""; $("sDelLocal").checked = false; msg.textContent = ""; $("sDelTxt").focus(); } };
+      $("sDelCloud").onclick = () => show(box.hidden);
+      $("sDelCancel").onclick = () => show(false);
+      $("sDelGo").onclick = async () => {
+        if ($("sDelTxt").value.trim().toUpperCase() !== "DELETE") { msg.textContent = L("Type DELETE in the box to confirm.", "নিশ্চিত করতে বক্সে DELETE লিখুন।"); $("sDelTxt").focus(); return; }
+        $("sDelGo").disabled = true; box.dataset.state = "busy"; msg.textContent = L("Deleting your cloud data…", "আপনার ক্লাউড ডেটা মোছা হচ্ছে…");
+        const r = await deleteCloud($("sDelLocal").checked);
+        $("sDelGo").disabled = false; box.dataset.state = r.ok ? "done" : "error"; msg.textContent = r.msg;
+        if (r.ok) $("sDelTxt").value = "";
+      };
+    }
 
     /* F10: restore a daily cloud snapshot. The snapshot's data replaces this device's data, every item gets a change
        time newer than anything in the cloud or here, and items not in the snapshot become deletions, so the next push
@@ -6200,7 +6329,7 @@
     window.addEventListener("offline", () => { status = "offline"; paint(); });
     setInterval(() => { if (document.visibilityState === "visible") run("interval"); }, 5 * 60e3);
     setTimeout(() => run("load"), 800);
-    return { run, scan, merge: (doc) => merge(doc, true), onSaved, paint, status: () => status, meta: () => (loadMeta(), JSON.parse(JSON.stringify(meta))), buildDoc, text: () => text(), localReset, openSnaps, restoreSnap };
+    return { run, scan, merge: (doc) => merge(doc, true), onSaved, paint, status: () => status, meta: () => (loadMeta(), JSON.parse(JSON.stringify(meta))), buildDoc, text: () => text(), localReset, openSnaps, restoreSnap, deleteCloud };
   })();
   window.Fikro = {
     version: 14, doneGroups, openDone, release: APP_VERSION, APP_BUILT, splitSteps, stepsFromPaste, briefData, briefSummary, openBrief, maybeBrief, briefIcs, parseListLine, lstNormQty, lstQtyNum, openHelp, HELP, parseListItem, listTotals, normList, renderLists, openList, closeList, newList, addListItems, listText, uiStyle, setStyle, iconize, setLang, lang, bnText, dhakaNow, nextPrayer, CATS: CATS.slice(), SCENES: SCENES.slice(), periodOf, greetingFor, bgUrl, parse: parseQuick, nextDue, streak, groupOf, normalise,

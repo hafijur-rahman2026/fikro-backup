@@ -1,17 +1,24 @@
-/* Fikro server (Cloudflare Pages, advanced mode). v14.11, 2 Nov 2026.
+/* Fikro server (Cloudflare Pages, advanced mode). v14.13, 3 Nov 2026.
    - /api/sync           GET latest copy, PUT a new copy (optimistic: baseVersion must match)
    - /api/sync/snapshots GET list of daily snapshots (last 30 days)
    - /api/sync/snapshot?day=YYYY-MM-DD  GET one snapshot (for a manual restore)
+   - /api/account        DELETE: removes the caller's cloud copy and all its snapshots (14.13, F03)
    - /share-target       Web Share Target -> /?share=1&...
-   - everything else     static files (env.ASSETS)
+   - everything else     static files (env.ASSETS), e.g. /privacy, /terms, /delete-account
    Auth: the whole site sits behind Cloudflare Access. On top of that every /api call checks the Access JWT
    (signature against the team's public keys, audience, issuer, expiry) and the email against ALLOWED_EMAILS.
-   One shared data set ("main") for all allowed emails, so every device and login sees the same Fikro.
+   Data sets: by default one shared data set ("main") for all allowed emails, so every device and login sees the same Fikro.
+   With PER_USER = "1" (14.13, F01, off unless set) every identity gets its own row: id = "u:" + the token's sub
+   (or the lowercased email when there is no sub), taken from the verified token only, never from the request.
+   OWNER_EMAIL (only with PER_USER = "1"): the first time that person calls and has no row yet, the "main" row and its
+   snapshots are copied to their row, once (recorded in owner_copy). "main" itself is left as it is.
    Env: DB (D1), ACCESS_TEAM_DOMAIN (e.g. hafijur00.cloudflareaccess.com), ACCESS_AUD (app audience tag),
-        ALLOWED_EMAILS (comma separated). ACCESS_CERTS_URL is only for local tests. No secrets needed. */
+        ALLOWED_EMAILS (comma separated), PER_USER, OWNER_EMAIL. ACCESS_CERTS_URL is only for local tests. No secrets needed. */
 const MAX_BYTES = 1900000; // D1 row limit is 2 MB; we store gzip, so the raw JSON can be far bigger
 const KEEP_DAYS = 30;
-const DOC = "main";
+const MAIN = "main";
+const perUser = (env) => String(env.PER_USER || "").trim() === "1";
+const docId = (env, auth) => (perUser(env) ? "u:" + (auth.sub || auth.email) : MAIN);
 
 const json = (obj, status = 200, extra = {}) => new Response(JSON.stringify(obj), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", ...extra } });
 
@@ -53,7 +60,26 @@ async function verifyAccess(req, env) {
   const email = String(pay.email || "").toLowerCase();
   const allowed = String(env.ALLOWED_EMAILS).toLowerCase().split(",").map((s) => s.trim()).filter(Boolean);
   if (!email || allowed.indexOf(email) < 0) return { ok: false, why: "email not allowed", status: 403 };
-  return { ok: true, email };
+  const sub = typeof pay.sub === "string" ? pay.sub.trim().slice(0, 200) : "";
+  return { ok: true, email, sub };
+}
+
+/* F01: one-time copy of the shared "main" data set to the owner's own row (PER_USER = "1" and OWNER_EMAIL only).
+   One transaction: the copies only run while owner_copy has no entry for this id and the row doesn't exist yet,
+   and the entry is written last, so it happens at most once (also if the owner later deletes their cloud data).
+   If the owner_copy table is missing (migration not run) nothing is copied and sync goes on as normal. */
+async function ownerCopy(env, auth, id) {
+  if (!perUser(env) || !env.OWNER_EMAIL || auth.email !== String(env.OWNER_EMAIL).trim().toLowerCase() || id === MAIN) return;
+  try {
+    const have = await env.DB.prepare("SELECT 1 AS x FROM docs WHERE id = ?").bind(id).first();
+    if (have) return;
+    const notDone = "NOT EXISTS (SELECT 1 FROM owner_copy WHERE id = ?1)";
+    await env.DB.batch([
+      env.DB.prepare("INSERT OR IGNORE INTO docs (id, version, updated_at, device, email, body) SELECT ?1, version, updated_at, device, email, body FROM docs WHERE id = ?2 AND " + notDone).bind(id, MAIN),
+      env.DB.prepare("INSERT OR IGNORE INTO snapshots (id, day, version, created_at, body) SELECT ?1, day, version, created_at, body FROM snapshots WHERE id = ?2 AND " + notDone).bind(id, MAIN),
+      env.DB.prepare("INSERT OR IGNORE INTO owner_copy (id, from_id, at) VALUES (?1, ?2, ?3)").bind(id, MAIN, Date.now())
+    ]);
+  } catch (e) { /* no owner_copy table yet: skip the copy */ }
 }
 
 /* ---------- storage helpers (gzip in D1) ---------- */
@@ -68,6 +94,8 @@ async function handleApi(req, env, url) {
   if (!env.DB) return json({ error: "no database" }, 500);
   const path = url.pathname.replace(/\/+$/, "");
   const now = Date.now();
+  const DOC = docId(env, auth); // "main", or the caller's own row with PER_USER = "1"
+  await ownerCopy(env, auth, DOC);
   if (path === "/api/sync" && req.method === "GET") {
     const row = await env.DB.prepare("SELECT version, updated_at, device, body FROM docs WHERE id = ?").bind(DOC).first();
     if (!row) return json({ version: 0, updatedAt: 0, serverTime: now, doc: null });
@@ -113,7 +141,19 @@ async function handleApi(req, env, url) {
     const doc = JSON.parse(await gunzip(toBytes(row.body)));
     return json({ day, version: row.version, createdAt: row.created_at, doc });
   }
-  if (path === "/api/whoami" && req.method === "GET") return json({ email: auth.email, serverTime: now });
+  if (path === "/api/account" && req.method === "DELETE") {
+    // F03: delete the caller's cloud copy and every snapshot of it (with PER_USER = "1" only the caller's own rows;
+    // otherwise the shared "main" set). The data on the devices is not touched by this.
+    const origin = req.headers.get("origin");
+    if (origin && origin !== url.origin) return json({ error: "bad origin" }, 403);
+    const res = await env.DB.batch([
+      env.DB.prepare("DELETE FROM docs WHERE id = ?").bind(DOC),
+      env.DB.prepare("DELETE FROM snapshots WHERE id = ?").bind(DOC)
+    ]);
+    const n = (r) => (r && r.meta && r.meta.changes) || 0;
+    return json({ ok: true, deleted: { docs: n(res[0]), snapshots: n(res[1]) }, serverTime: now });
+  }
+  if (path === "/api/whoami" && req.method === "GET") return json({ email: auth.email, perUser: perUser(env), serverTime: now });
   return json({ error: "not found" }, 404);
 }
 

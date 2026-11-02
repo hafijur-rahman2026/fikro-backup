@@ -1,9 +1,10 @@
-/* BirdsVee service worker (v14.12). Rewritten 2 Nov 2026: the original sw.js lived only on the live server.
+/* BirdsVee service worker (v14.13). Rewritten 2 Nov 2026: the original sw.js lived only on the live server.
    Network first for the app files (so updates show at once), cache fallback when offline.
    /api/* (cloud sync) is never cached. */
-const CACHE = "fikro-v14.12";
+const CACHE = "fikro-v14.13";
 const SHELL = ["./", "index.html", "css/hark.css", "css/app.css", "js/app.js", "manifest.webmanifest",
-  "icons/icon-192-g.png", "icons/fikro-g.svg", "icons/favicon-32-g.png", "fonts/Geist-Variable.woff2"];
+  "icons/icon-192-g.png", "icons/fikro-g.svg", "icons/favicon-32-g.png", "fonts/Geist-Variable.woff2",
+  "privacy", "terms", "delete-account"]; // 14.13 F04: the legal pages work offline too (Pages serves them without .html)
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all(SHELL.map((u) => c.add(new Request(u, { cache: "reload", credentials: "include" })).catch(() => {})))).then(() => self.skipWaiting()));
@@ -15,12 +16,15 @@ self.addEventListener("fetch", (e) => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== self.location.origin) return;
   if (url.pathname.includes("/api/") || url.pathname.startsWith("/cdn-cgi/")) return; // sync + Access: always live
+  // A page of its own (privacy, terms, delete-account) is kept under its own address; every other navigation is the app.
+  const page = /\/(privacy|terms|delete-account)(\.html)?$/.exec(url.pathname);
+  const key = req.mode === "navigate" ? (page ? page[1] : "./") : req;
   e.respondWith(
     fetch(req).then((res) => {
       // Only keep real app files: a sign-in redirect (Cloudflare Access) must never be cached as the app.
-      if (res.ok && res.type === "basic" && !res.redirected) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req.mode === "navigate" ? "./" : req, copy)).catch(() => {}); }
+      if (res.ok && res.type === "basic" && !res.redirected) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(key, copy)).catch(() => {}); }
       return res;
-    }).catch(() => caches.match(req.mode === "navigate" ? "./" : req, { ignoreSearch: req.mode === "navigate" }).then((r) => r || caches.match("index.html")).then((r) => r || Response.error()))
+    }).catch(() => caches.match(key, { ignoreSearch: req.mode === "navigate" }).then((r) => r || (page ? null : caches.match("index.html"))).then((r) => r || Response.error()))
   );
 });
 self.addEventListener("notificationclick", (e) => {
