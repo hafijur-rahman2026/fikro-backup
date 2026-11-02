@@ -986,6 +986,7 @@
     if (name === "plan") { dirty.plan = false; renderPlan(true); }
     else if (dirty[name]) renderTab(name);
     if (window.__fikroTabHook) window.__fikroTabHook(name);
+    try { deskSync(); } catch (e) {}
   }
   function fabLabel() {
     $("fab").setAttribute("aria-label", tab === "notes" ? "New note" : tab === "reminders" ? "New payment" : tab === "lists" ? (settings.listOpen ? "Add item" : "New list") : tab === "plan" && settings.planSeg === "goals" ? "New goal" : tab === "plan" && settings.planSeg === "projects" ? "New project" : "New task");
@@ -1901,8 +1902,8 @@
     queueCommit();
   };
 
-  /* ================= Calendar export (reminders that work while Fikro is closed) ================= */
-  // Fikro's dates/times are Dhaka wall-clock times; convert to UTC explicitly (independent of the device zone).
+  /* ================= Calendar export (reminders that work while BirdsVee is closed) ================= */
+  // BirdsVee's dates/times are Dhaka wall-clock times; convert to UTC explicitly (independent of the device zone).
   function dhakaToUtc(due, time) {
     const a = due.split("-").map(Number), b = time.split(":").map(Number);
     return new Date(Date.UTC(a[0], a[1] - 1, a[2], b[0], b[1]) - APP_TZ_OFFSET * 60000);
@@ -1913,7 +1914,7 @@
     const parts = [];
     if (t.notes && t.notes.trim()) parts.push(t.notes.trim());
     if (t.subs && t.subs.length) parts.push("Steps:\n" + t.subs.map((s) => (s.done ? "✓ " : "• ") + s.t).join("\n"));
-    parts.push("From Fikro");
+    parts.push("From BirdsVee");
     return parts.join("\n\n");
   }
   function gcalUrl(t) {
@@ -1935,7 +1936,7 @@
   }
   function icsFor(t, now) {
     const s = dhakaToUtc(t.due, t.time), e = new Date(s.getTime() + EVENT_MIN * 60000), alarm = t.lead > 0 ? t.lead : 10;
-    const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Fikro//Tasks//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT",
+    const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//BirdsVee//Tasks//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT",
       "UID:" + t.id + "-" + t.due + "@fikro", "DTSTAMP:" + utcStamp(now || new Date()), "DTSTART:" + utcStamp(s), "DTEND:" + utcStamp(e),
       "SUMMARY:" + icsText(t.title), "DESCRIPTION:" + icsText(calDetails(t))];
     if (RRULE[t.rec]) L.push("RRULE:" + RRULE[t.rec]);
@@ -1945,13 +1946,13 @@
   function downloadIcs(t) {
     const blob = new Blob([icsFor(t)], { type: "text/calendar;charset=utf-8" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
-    a.download = "fikro-" + (t.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "task") + ".ics";
+    a.download = "birdsvee-" + (t.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "task") + ".ics";
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
-  /* ================= Reminders (only while Fikro is open; no background push) ================= */
-  const openedAt = Date.now() - 60000; // only times that arrive while Fikro is open fire
+  /* ================= Reminders (only while BirdsVee is open; no background push) ================= */
+  const openedAt = Date.now() - 60000; // only times that arrive while BirdsVee is open fire
   const remKey = (t) => t.due + "T" + t.time;
   let notifAsked = false;
   function askNotifPermission(force) {
@@ -1961,7 +1962,7 @@
   }
   function systemNotify(t, when) {
     if (!("Notification" in window) || Notification.permission !== "granted") return false;
-    const title = "Fikro: " + t.title, opts = { body: (when && when !== "now" ? "Starts " + when + " · " : "Due ") + fmtWhen(t, todayIso()), tag: "fikro-" + t.id, icon: "icons/icon-192-g.png", badge: "icons/favicon-32-g.png" };
+    const title = "BirdsVee: " + t.title, opts = { body: (when && when !== "now" ? "Starts " + when + " · " : "Due ") + fmtWhen(t, todayIso()), tag: "fikro-" + t.id, icon: "icons/icon-192-g.png", badge: "icons/favicon-32-g.png" };
     const direct = () => { try { new Notification(title, opts); } catch (e) {} };
     try {
       if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
@@ -1983,7 +1984,7 @@
     state.tasks.forEach((t) => {
       if (t.done || !t.time || t.reminded === remKey(t)) return;
       const at = alarmTs(t);
-      // Fire once the alert time arrives, if it arrived while Fikro was open or the task itself is still ahead.
+      // Fire once the alert time arrives, if it arrived while BirdsVee was open or the task itself is still ahead.
       if (!(at <= now && (at > openedAt || dueTs(t) > now))) return;
       t.reminded = remKey(t); fired.push(t);
     });
@@ -2003,7 +2004,7 @@
   function renderNotifState() {
     const has = "Notification" in window, p = has ? Notification.permission : "unsupported";
     $("sNotif").hidden = p !== "default";
-    $("sNotifTxt").textContent = p === "granted" ? "✓ On while Fikro is open." : p === "denied" ? "Blocked. Allow notifications for this site in browser settings." : p === "unsupported" ? "Not supported here. You'll still see in-app alerts." : "Get an alert when a timed task is due.";
+    $("sNotifTxt").textContent = p === "granted" ? "✓ On while BirdsVee is open." : p === "denied" ? "Blocked. Allow notifications for this site in browser settings." : p === "unsupported" ? "Not supported here. You'll still see in-app alerts." : "Get an alert when a timed task is due.";
   }
   $("sNotif").onclick = () => askNotifPermission(true);
 
@@ -2487,7 +2488,7 @@
   function saveBackupFile(imgs) {
     const json = imgs && Object.keys(imgs).length ? JSON.stringify(serialise({ exported: new Date().toISOString(), schema: SCHEMA_DOC, images: imgs }), null, 2) : backupJSON();
     const blob = new Blob([json], { type: "application/json" });
-    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "fikro-backup-" + todayIso() + ".json";
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "birdsvee-backup-" + todayIso() + ".json";
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     settings.lastExport = Date.now(); saveSettings(); renderNudge();
@@ -2559,7 +2560,7 @@
       after();
       return true;
     }
-    if ((state.tasks.length || state.notes.length || state.goals.length || state.projects.length) && !confirm("Replace everything in Fikro with this backup (" + d.tasks.length + " tasks, " + d.notes.length + " notes, " + d.goals.length + " goals, " + d.projects.length + " projects)?")) return false;
+    if ((state.tasks.length || state.notes.length || state.goals.length || state.projects.length) && !confirm("Replace everything in BirdsVee with this backup (" + d.tasks.length + " tasks, " + d.notes.length + " notes, " + d.goals.length + " goals, " + d.projects.length + " projects)?")) return false;
     state = d; save(); flushSave(); renderAll();
     $("setMsg").textContent = "Imported " + state.tasks.length + (state.tasks.length === 1 ? " task and " : " tasks and ") + state.notes.length + (state.notes.length === 1 ? " note" : " notes") + (state.goals.length || state.projects.length ? ", " + state.goals.length + (state.goals.length === 1 ? " goal" : " goals") + " and " + state.projects.length + (state.projects.length === 1 ? " project" : " projects") : "") + (state.bills.length ? ", " + state.bills.length + (state.bills.length === 1 ? " payment" : " payments") : "") + ".";
     after(); if (!imgs) gcImagesSoon();
@@ -2572,10 +2573,14 @@
     importText(v);
   };
   $("freshBtn").onclick = () => {
-    if (!confirm("Start fresh? This deletes all tasks, notes, images, goals, projects, plans, payments, the Archive and the Trash on this device. Export a backup first if you might want them.")) return;
+    const bn = settings.lang === "bn";
+    if (!confirm(bn ? "নতুন করে শুরু করবেন? এতে শুধু এই ডিভাইসের সব কাজ, নোট, ছবি, লক্ষ্য, প্রজেক্ট, পরিকল্পনা, পেমেন্ট, আর্কাইভ আর ট্র্যাশ মুছে যাবে। আপনার ক্লাউড কপিতে হাত দেওয়া হবে না, অন্য ডিভাইসের ডেটাও যেমন আছে তেমন থাকবে। এই ডিভাইসে সিঙ্ক বন্ধ হবে; আবার চালু করলে ডেটা নেমে আসবে।"
+      : "Start fresh on this device only? This deletes all tasks, notes, images, goals, projects, plans, payments, the Archive and the Trash on this device. Your cloud copy is not touched and your other devices keep their data. Sync is turned off here; turn it on again to download your data.")) return;
+    if (syncApi) syncApi.localReset(false); // F09: before the wipe is saved, so nothing is pushed
     state = emptyState(); save(); flushSave(); gcImagesSoon();
     $("pasteBox").value = ""; renderAll();
-    $("setMsg").textContent = "All cleared. Fresh start.";
+    $("setMsg").textContent = bn ? "শুধু এই ডিভাইসের ডেটা মোছা হয়েছে। আপনার ক্লাউড কপি আর অন্য ডিভাইস যেমন ছিল তেমন আছে। এই ডিভাইসে সিঙ্ক এখন বন্ধ; সেগুলো নামাতে আবার সিঙ্ক চালু করুন।"
+      : "Data cleared on this device only. Your cloud copy and other devices are unchanged. Sync is now off here; turn sync on again to download them.";
   };
   fillTagSelect($("qTag"), "", true); fillTagSelect($("eTag"), DEFAULT_CAT);
 
@@ -3292,8 +3297,8 @@
   // Create a device-bound credential (fingerprint / face) for this site. Nothing is sent to a server.
   async function enrolBio() {
     const cred = await navigator.credentials.create({ publicKey: {
-      challenge: randBytes(32), rp: { name: "Fikro" },
-      user: { id: randBytes(16), name: "fikro-user", displayName: settings.name || "Fikro" },
+      challenge: randBytes(32), rp: { name: "BirdsVee" },
+      user: { id: randBytes(16), name: "fikro-user", displayName: settings.name || "BirdsVee" },
       pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
       authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged" },
       timeout: 60000, attestation: "none"
@@ -3349,13 +3354,15 @@
   $("lkPin").addEventListener("input", () => { const v = $("lkPin").value.replace(/\D/g, "").slice(0, 6); if (v !== $("lkPin").value) $("lkPin").value = v; if (lockCfg.pin && v.length === lockCfg.pin.len) tryPin(); });
   $("lkBio").onclick = tryBio;
   $("lkForgot").onclick = () => { $("lkReset").hidden = false; };
-  // Last-resort recovery: erase this device's Fikro data and the lock. A backup exported earlier can be imported after.
+  // Last-resort recovery: erase this device's BirdsVee data and the lock. A backup exported earlier can be imported after.
   $("lkResetGo").onclick = () => {
     if ($("lkResetTxt").value.trim().toUpperCase() !== "ERASE") { $("lkMsg").textContent = "Type ERASE to confirm."; return; }
+    if (syncApi) syncApi.localReset(false); // F09: this device only; the cloud copy and other devices are not touched
     [KEY, KEY + "-lastgood", KEY + "-lastgood-day", LOCK_KEY].forEach((k) => store.del(k));
     Object.keys(lockCfg).forEach((k) => delete lockCfg[k]); lockCfg.on = false; lockCfg.after = 0;
     state = emptyState(); save(); flushSave(); hideLock(); renderAll(); gcImagesSoon();
-    toast("Fikro was reset on this device. Import a backup in Settings to restore.", null, null, 6000);
+    toast(settings.lang === "bn" ? "শুধু এই ডিভাইসে BirdsVee রিসেট হয়েছে। আপনার ক্লাউড কপি আর অন্য ডিভাইস যেমন ছিল তেমন আছে। সেটিংসে ক্লাউড সিঙ্ক আবার চালু করলে ডেটা নেমে আসবে।"
+      : "BirdsVee was reset on this device only. Your cloud copy and other devices are unchanged. Turn on Cloud sync in Settings to download your data.", null, null, 8000);
   };
   document.addEventListener("visibilitychange", () => {
     if (!lockCfg.on) return;
@@ -3390,7 +3397,7 @@
     if (a !== b) { $("sLockMsg").textContent = "The two PINs don't match."; return; }
     try { await setPin(a); } catch (e) { $("sLockMsg").textContent = "This browser can't store a PIN securely, so App Lock is unavailable."; return; }
     lockCfg.on = true; saveLock(); $("sPinRow").hidden = true; $("sPin1").value = $("sPin2").value = "";
-    $("sLockMsg").textContent = "App Lock is on. Fikro locks when opened" + (lockCfg.after ? " and after " + lockCfg.after + " min in the background." : " and whenever you leave it.");
+    $("sLockMsg").textContent = "App Lock is on. BirdsVee locks when opened" + (lockCfg.after ? " and after " + lockCfg.after + " min in the background." : " and whenever you leave it.");
     paintLock();
   };
   $("sPinCancel").onclick = () => { $("sPinRow").hidden = true; $("sLockMsg").textContent = ""; };
@@ -3411,12 +3418,12 @@
   const isIOSSafari = () => isIOS() && /Safari/.test(navigator.userAgent || "") && !/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent || "");
   function installMode() { return isStandalone() ? "installed" : installEvt ? "prompt" : isIOSSafari() ? "ios" : "none"; }
   window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; renderInstallBanner(); paintInstall(); });
-  window.addEventListener("appinstalled", () => { installEvt = null; renderInstallBanner(); paintInstall(); toast("Fikro is installed ✓"); });
+  window.addEventListener("appinstalled", () => { installEvt = null; renderInstallBanner(); paintInstall(); toast("BirdsVee is installed ✓"); });
   async function doInstall() {
     const m = installMode();
     if (m === "prompt") {
       const e = installEvt; installEvt = null;
-      try { e.prompt(); const r = await e.userChoice; if (r && r.outcome === "accepted") toast("Installing Fikro…"); } catch (er) {}
+      try { e.prompt(); const r = await e.userChoice; if (r && r.outcome === "accepted") toast("Installing BirdsVee…"); } catch (er) {}
       renderInstallBanner(); paintInstall();
     } else if (m === "ios") openOverlay($("iosSheet"), $("iosClose"));
   }
@@ -3427,7 +3434,7 @@
   function paintInstall() {
     const m = installMode();
     $("sInstall").hidden = !(m === "prompt" || m === "ios");
-    $("sInstallTxt").textContent = m === "installed" ? "✓ Running as an installed app." : m === "prompt" ? "Add Fikro to your home screen. It opens full screen and works offline." :
+    $("sInstallTxt").textContent = m === "installed" ? "✓ Running as an installed app." : m === "prompt" ? "Add BirdsVee to your home screen. It opens full screen and works offline." :
       m === "ios" ? "On iPhone: tap Share, then “Add to Home Screen”." : "Use your browser menu → “Install app” or “Add to Home screen”.";
   }
   $("installGo").onclick = doInstall;
@@ -3715,7 +3722,7 @@
     const b = e.target.closest("[data-rk]"); if (!b) return;
     const raw = store.get(b.dataset.rk) || "";
     const blob = new Blob([raw], { type: "application/json" });
-    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "fikro-" + b.dataset.rk.replace(KEY + "-", "") + ".json";
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "birdsvee-" + b.dataset.rk.replace(KEY + "-", "") + ".json";
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
   if (recovered) setTimeout(() => toast("Saved data was damaged. Restored the copy from " + recovered + ".", null, null, 7000), 400);
@@ -3971,7 +3978,7 @@
      Images are compressed on the device (longest side ≤ 1600 px, WebP 0.8, JPEG when WebP encoding is missing)
      and kept as blobs in IndexedDB ("fikro-images"), never in localStorage. A note stores only metadata
      {id, w, h, size, type}; a 320 px thumbnail is stored next to each image (key id + "#t").
-     When IndexedDB is unavailable (some private modes), images live in memory for this visit and Fikro says so. */
+     When IndexedDB is unavailable (some private modes), images live in memory for this visit and BirdsVee says so. */
   const IMG_DB = "fikro-images", IMG_OS = "blobs", IMG_MAX = 1600, IMG_THUMB = 320, IMG_Q = 0.8;
   const memImgs = new Map();
   let idbP = null, imgBackend = "pending";
@@ -4112,14 +4119,14 @@
     let line = "Images: " + (s.n ? s.n + " · " + fmtBytes(s.bytes) : "none") + (imgBackend === "memory" ? " (kept only for this visit: this browser blocks IndexedDB)" : "");
     el.textContent = line;
     try {
-      if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then((e) => { if (e && e.usage != null) el.textContent = line + " · Fikro uses " + fmtBytes(e.usage) + (e.quota ? " of " + fmtBytes(e.quota) + " available" : ""); }).catch(() => {});
+      if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then((e) => { if (e && e.usage != null) el.textContent = line + " · BirdsVee uses " + fmtBytes(e.usage) + (e.quota ? " of " + fmtBytes(e.quota) + " available" : ""); }).catch(() => {});
     } catch (e) {}
     checkPersist().then((p) => {
       $("sPersist").hidden = p !== false;
-      $("sPersistTxt").textContent = p === true ? "✓ Storage is persistent: the browser won't clear Fikro to free space." : p === false ? "The browser may clear storage when space runs low." : "";
+      $("sPersistTxt").textContent = p === true ? "✓ Storage is persistent: the browser won't clear BirdsVee to free space." : p === false ? "The browser may clear storage when space runs low." : "";
     });
   }
-  $("sPersist").onclick = () => askPersist().then((p) => { paintStorage(); toast(p ? "Storage is now persistent" : "The browser declined. Installing Fikro usually helps."); });
+  $("sPersist").onclick = () => askPersist().then((p) => { paintStorage(); toast(p ? "Storage is now persistent" : "The browser declined. Installing BirdsVee usually helps."); });
 
   /* ---- Editor: add images (picker / camera / paste), thumbnails, remove ---- */
   function edImgsPaint() {
@@ -4135,7 +4142,7 @@
     return attachImages(n, files).then((m) => {
       if (editing === n) { edImgsPaint(); edStatus(false); }
       if (m.length) { renderNotes(); toast(m.length === 1 ? "Image added" : m.length + " images added"); }
-      else toast("That isn't an image Fikro can add");
+      else toast("That isn't an image BirdsVee can add");
       return m;
     });
   }
@@ -4254,7 +4261,7 @@
     fired.forEach((b) => {
       try {
         if ("Notification" in window && Notification.permission === "granted") {
-          const title = "Fikro: " + b.name + " " + fmtMoney(b.amount, b.cur), opts = { body: "Due " + fmtDue(b.due, T) + (b.auto ? " · auto-renews" : ""), tag: "fikro-bill-" + b.id, icon: "icons/icon-192-g.png" };
+          const title = "BirdsVee: " + b.name + " " + fmtMoney(b.amount, b.cur), opts = { body: "Due " + fmtDue(b.due, T) + (b.auto ? " · auto-renews" : ""), tag: "fikro-bill-" + b.id, icon: "icons/icon-192-g.png" };
           new Notification(title, opts);
         }
       } catch (e) {}
@@ -4271,10 +4278,10 @@
     return r;
   }
   const dstamp = (d) => d.replace(/-/g, "");
-  function billDetails(b) { return [fmtMoney(b.amount, b.cur) + " · " + BILL_CAT_LABEL[b.cat] + " · " + BILL_REC_LABEL[b.rec].replace("N", b.every), b.method, b.auto ? "Auto-renews" : "", b.url, "From Fikro"].filter(Boolean).join("\n"); }
+  function billDetails(b) { return [fmtMoney(b.amount, b.cur) + " · " + BILL_CAT_LABEL[b.cat] + " · " + BILL_REC_LABEL[b.rec].replace("N", b.every), b.method, b.auto ? "Auto-renews" : "", b.url, "From BirdsVee"].filter(Boolean).join("\n"); }
   function billIcs(b, now) {
     const lead = b.lead || 0, trig = lead > 0 ? "-P" + (lead - 1) + "DT15H" : "PT9H";
-    const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Fikro//Payments//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT",
+    const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//BirdsVee//Payments//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT",
       "UID:" + b.id + "-" + b.due + "@fikro", "DTSTAMP:" + utcStamp(now || new Date()), "DTSTART;VALUE=DATE:" + dstamp(b.due), "DTEND;VALUE=DATE:" + dstamp(addDays(b.due, 1)),
       "SUMMARY:" + icsText("💳 " + b.name + " " + fmtMoney(b.amount, b.cur)), "DESCRIPTION:" + icsText(billDetails(b))];
     const rr = billRrule(b); if (rr) L.push("RRULE:" + rr);
@@ -4289,7 +4296,7 @@
   function downloadBillIcs(b) {
     const blob = new Blob([billIcs(b)], { type: "text/calendar;charset=utf-8" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
-    a.download = "fikro-" + (b.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "payment") + ".ics";
+    a.download = "birdsvee-" + (b.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "payment") + ".ics";
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
@@ -4315,7 +4322,7 @@
       '<div class="x-bsum__t"><small>Monthly, all recurring</small><b>' + esc(sumsText(s.mEq)) + "</b><span>" + state.bills.filter((b) => b.rec !== "once").length + " recurring</span></div></div>";
     // Payments
     html += '<section class="x-sec"><h2 class="x-sec__h"><b>💳 Renewals &amp; payments</b><span class="n">' + bills.filter((b) => !b.paid).length + '</span><button type="button" class="x-link" data-bact="new">Add</button></h2>';
-    if (!bills.length) html += '<ul class="x-list"><li class="x-empty x-empty--big"><span class="em">💳</span><b>Track rent, bills and renewals</b>Add a payment and Fikro reminds you before it\'s due, logs each payment and moves to the next date.<button type="button" class="x-go" data-bact="new" style="margin-top:12px">Add a payment</button></li></ul>';
+    if (!bills.length) html += '<ul class="x-list"><li class="x-empty x-empty--big"><span class="em">💳</span><b>Track rent, bills and renewals</b>Add a payment and BirdsVee reminds you before it\'s due, logs each payment and moves to the next date.<button type="button" class="x-go" data-bact="new" style="margin-top:12px">Add a payment</button></li></ul>';
     else {
       B_ORDER.forEach((st) => {
         const g = bills.filter((b) => billStatus(b, T) === st); if (!g.length) return;
@@ -4335,7 +4342,7 @@
       });
       html += "</ul>";
     }
-    html += '<p class="x-hint" hidden>Alerts fire while Fikro is open. Add a task or payment to your calendar for reminders when it\'s closed.</p></section>';
+    html += '<p class="x-hint" hidden>Alerts fire while BirdsVee is open. Add a task or payment to your calendar for reminders when it\'s closed.</p></section>';
     // Prayer times
     if (settings.prayer) {
       const dk = dhakaNow(now), pt = prayerTimes(iso(dk), { shafi: settings.asr === "shafi" }), np = nextPrayer(now);
@@ -4692,7 +4699,7 @@
         reg.addEventListener("updatefound", () => {
           const w = reg.installing; if (!w) return;
           w.addEventListener("statechange", () => {
-            if (w.state === "installed" && navigator.serviceWorker.controller) { swUpdate.ready = true; toast("A new version of Fikro is ready", "Reload", () => location.reload(), 10000); }
+            if (w.state === "installed" && navigator.serviceWorker.controller) { swUpdate.ready = true; toast("A new version of BirdsVee is ready", "Reload", () => location.reload(), 10000); }
           });
         });
         swUpdate.reg = reg;
@@ -4708,13 +4715,18 @@
      (task titles, notes, names) are never touched. Dates use the bn-BD locale. Switching back restores English. */
   const BN10 = {"Style": "স্টাইল", "Hark": "হার্ক", "Scenic": "দৃশ্যপট", "Calm sky gradient, no photos.": "শান্ত আকাশি রং, কোনো ছবি নেই।", "Photo backgrounds and accent colours.": "ছবির ব্যাকগ্রাউন্ড আর রঙের পছন্দ।", "Voice input": "ভয়েস ইনপুট", "Listening…": "শুনছি…", "Microphone blocked": "মাইক্রোফোন বন্ধ আছে", "Didn't catch that": "বুঝতে পারিনি", "Add to today…": "আজ যোগ করুন…", "Top 3 focus": "সেরা ৩ ফোকাস", "Shut down the day": "দিন শেষ করুন", "Pinned": "পিন করা", "Swipe right to complete, 👈 left to delete. Hold or drag ⋮⋮ to reorder. Tap a task to edit.": "ডানে টানলে শেষ, 👈 বামে টানলে মুছে যাবে। ⋮⋮ ধরে টেনে সাজান। এডিট করতে কাজে ট্যাপ করুন।", "Archive": "আর্কাইভ", "Trash": "ট্র্যাশ", "Renewals & payments": "রিনিউ ও পেমেন্ট", "Task reminders": "কাজের রিমাইন্ডার", "Prayer times · Dhaka": "নামাজের সময় · ঢাকা", "Rent": "ভাড়া", "Utility bill": "ইউটিলিটি বিল", "Subscription": "সাবস্ক্রিপশন", "Card bill": "কার্ডের বিল", "Insurance": "বীমা", "Loan / EMI": "ঋণ / কিস্তি", "School fee": "স্কুলের বেতন", "Other": "অন্যান্য", "Add to Google Calendar": "গুগল ক্যালেন্ডারে যোগ", "Pin to the top of its list": "লিস্টের উপরে পিন", "In Top 3 focus": "সেরা ৩ ফোকাসে"};
   const BN11 = {"Lists": "লিস্ট", "New list": "নতুন লিস্ট", "Add item": "আইটেম যোগ করুন", "List": "লিস্ট"};
-  const BN = {"Today": "আজ", "Upcoming": "আসন্ন", "All": "সব", "Plan": "পরিকল্পনা", "Tasks": "কাজ", "Notes": "নোট", "Reminders": "রিমাইন্ডার", "All tasks": "সব কাজ", "Search": "খুঁজুন", "Search (/)": "খুঁজুন (/)", "Settings": "সেটিংস", "Search everything": "সবকিছু খুঁজুন", "Search everything (/ or Ctrl K)": "সবকিছু খুঁজুন (/ বা Ctrl K)", "Search tasks, notes, goals…": "কাজ, নোট, লক্ষ্য খুঁজুন…", "Quick add to today": "আজকের জন্য দ্রুত যোগ", "Add to today… e.g. Call Abba 5pm #family": "আজ যোগ করুন… যেমন: আব্বাকে ফোন বিকাল ৫টা #family", "Add task": "কাজ যোগ", "Add": "যোগ", "New task or note": "নতুন কাজ বা নোট", "Sections": "বিভাগ", "Tasks views": "কাজের ভিউ", "⭐ Top 3 focus": "⭐ সেরা ৩ ফোকাস", "Overdue": "সময় পার হয়ে গেছে", "This week": "এই সপ্তাহ", "Pinned links": "পিন করা লিংক", "🌙 Shut down the day": "🌙 দিন শেষ করুন", "Shut down the day": "দিন শেষ করুন", "Review, roll over, pick tomorrow's top 3": "পর্যালোচনা, বাকি কাজ সরান, কালকের সেরা ৩ বাছুন", "Add to Top 3 focus": "সেরা ৩-এ যোগ করুন", "Remove from Top 3 focus": "সেরা ৩ থেকে সরান", "Edit task:": "কাজ এডিট:", "Edit task": "কাজ এডিট", "✓ Done": "✓ শেষ", "Delete": "মুছুন", "Done": "শেষ", "Drag to reorder": "সাজাতে টানুন", "Has notes": "নোট আছে", "Steps done": "ধাপ শেষ", "Pinned": "পিন করা", "📌 Pinned": "📌 পিন করা", "Others": "অন্যান্য", "Fajr": "ফজর", "Sunrise": "সূর্যোদয়", "Dhuhr": "জোহর", "Asr": "আসর", "Maghrib": "মাগরিব", "Isha": "এশা", "Work": "কাজ", "Personal": "ব্যক্তিগত", "Family": "পরিবার", "Health": "স্বাস্থ্য", "Finance": "অর্থ", "Learning": "শেখা", "Deen": "দ্বীন", "Misc": "অন্যান্য", "General": "সাধারণ", "P1 Urgent": "P1 জরুরি", "P2 High": "P2 উচ্চ", "P3 Normal": "P3 সাধারণ", "P4 Low": "P4 কম", "High priority": "উচ্চ অগ্রাধিকার", "Low priority": "কম অগ্রাধিকার", "Priority": "অগ্রাধিকার", "Tomorrow": "আগামীকাল", "Next week": "আগামী সপ্তাহ", "Someday": "কোনো একদিন", "No date": "তারিখ নেই", "Due this week": "এই সপ্তাহে", "Monday": "সোমবার", "Tuesday": "মঙ্গলবার", "Wednesday": "বুধবার", "Thursday": "বৃহস্পতিবার", "Friday": "শুক্রবার", "Saturday": "শনিবার", "Sunday": "রবিবার", "By date": "তারিখ অনুযায়ী", "By priority": "অগ্রাধিকার অনুযায়ী", "Matrix": "ম্যাট্রিক্স", "Task view": "কাজের ভিউ", "Filter tasks (try “bills”, “overdue”, “#work”)": "কাজ ফিল্টার করুন (যেমন “bills”, “overdue”, “#work”)", "Filter tasks": "কাজ ফিল্টার করুন", "Filter by priority": "অগ্রাধিকার দিয়ে ফিল্টার করুন", "Filter by category": "বিভাগ দিয়ে ফিল্টার করুন", "👉 Swipe right to complete, 👈 left to delete. Hold or drag ⋮⋮ to reorder. Tap a task to edit.": "👉 ডানে টানলে শেষ, 👈 বামে টানলে মুছে যাবে। ⋮⋮ ধরে টেনে সাজান। এডিট করতে কাজে ট্যাপ করুন।", "Got it": "বুঝেছি", "Completed": "সম্পন্ন", "Archive completed": "সম্পন্নগুলো আর্কাইভ", "Planner": "প্ল্যানার", "Goals": "লক্ষ্য", "Projects": "প্রজেক্ট", "Plan section": "পরিকল্পনা বিভাগ", "Planner view": "প্ল্যানার ভিউ", "Day": "দিন", "Week": "সপ্তাহ", "Month": "মাস", "Year": "বছর", "Quarter": "ত্রৈমাসিক", "Top 3 priorities": "সেরা ৩ অগ্রাধিকার", "Schedule": "শিডিউল", "End-of-day reflection": "দিনশেষের ভাবনা", "Daily intention": "আজকের নিয়ত", "Today I will…": "আজ আমি…", "What went well today?": "আজ কী ভালো হলো?", "What to improve?": "কী ভালো করা যায়?", "What did I learn?": "কী শিখলাম?", "What went well?": "কী ভালো হলো?", "What got in the way?": "কী বাধা দিল?", "Gratitude": "কৃতজ্ঞতা", "Mood": "মেজাজ", "Wins": "অর্জন", "Lessons": "শিক্ষা", "Next week's focus": "আগামী সপ্তাহের ফোকাস", "Next week is about…": "আগামী সপ্তাহের লক্ষ্য…", "Monthly goals": "মাসিক লক্ষ্য", "Yearly goals": "বার্ষিক লক্ষ্য", "Month by month": "মাস অনুযায়ী", "+ Add": "+ যোগ", "+ Goal": "+ লক্ষ্য", "+ Project": "+ প্রজেক্ট", "New goal": "নতুন লক্ষ্য", "New project": "নতুন প্রজেক্ট", "Active": "চলমান", "Achieved": "অর্জিত", "Paused": "স্থগিত", "Planning": "পরিকল্পনায়", "On hold": "স্থগিত", "Milestones": "মাইলস্টোন", "Linked tasks": "সংযুক্ত কাজ", "New note": "নতুন নোট", "Quick note": "দ্রুত নোট", "Filter notes": "নোট ফিল্টার করুন", "Filter notes (try “meeting”, “#label”, “photo”)": "নোট ফিল্টার করুন (যেমন “meeting”, “#label”, “photo”)", "Jot a quick note… (first line becomes the title)": "দ্রুত লিখুন… (প্রথম লাইন শিরোনাম হবে)", "Write something…  (start a line with - [ ] for a checklist; paste or add images)": "কিছু লিখুন… (চেকলিস্টের জন্য লাইনের শুরুতে - [ ] দিন; ছবি যোগ বা পেস্ট করুন)", "Title": "শিরোনাম", "Note title": "নোটের শিরোনাম", "Note body": "নোটের লেখা", "Note colour": "নোটের রং", "Pin note": "নোট পিন করুন", "Archive note": "নোট আর্কাইভ", "Delete note": "নোট মুছুন", "Share note": "নোট শেয়ার", "Save note": "নোট সংরক্ষণ", "Edit note": "নোট এডিট", "Add image": "ছবি যোগ", "Image": "ছবি", "Images": "ছবি", "Close image": "ছবি বন্ধ", "Next image": "পরের ছবি", "Previous image": "আগের ছবি", "Remove image from note": "নোট থেকে ছবি সরান", "Checklist": "চেকলিস্ট", "Blank": "ফাঁকা", "Empty page": "খালি পাতা", "Meeting": "মিটিং", "Daily reflection": "দৈনিক ভাবনা", "Tick items off": "টিক দিয়ে শেষ করুন", "Agenda, notes, actions": "আলোচ্য, নোট, করণীয়", "Gratitude, wins, tomorrow": "কৃতজ্ঞতা, অর্জন, আগামীকাল", "Or start from a template": "অথবা টেমপ্লেট থেকে শুরু", "🗄 Archive": "🗄 আর্কাইভ", "🗑 Trash": "🗑 ট্র্যাশ", "Archive": "আর্কাইভ", "Empty Trash": "ট্র্যাশ খালি করুন", "💳 Renewals & payments": "💳 রিনিউ ও পেমেন্ট", "⏰ Task reminders": "⏰ কাজের রিমাইন্ডার", "🕌 Prayer times · Dhaka": "🕌 নামাজের সময় · ঢাকা", "Mark paid": "পরিশোধ", "New payment": "নতুন পেমেন্ট", "Paid": "পরিশোধ", "Due soon": "শিগগির দিতে হবে", "Recent payments": "সাম্প্রতিক পেমেন্ট", "None paid yet": "এখনো কিছু দেওয়া হয়নি", "Tap to see payments": "পেমেন্ট দেখতে ট্যাপ করুন", "Payments summary": "পেমেন্টের সারাংশ", "Name": "নাম", "Amount": "পরিমাণ", "Currency": "মুদ্রা", "Next due": "পরের তারিখ", "Repeat": "পুনরাবৃত্তি", "Remind days before": "কত দিন আগে মনে করাবে", "Renews automatically": "অটো রিনিউ", "Payment method / notes": "পেমেন্টের মাধ্যম / নোট", "Category": "বিভাগ", "One-time": "একবার", "Daily": "প্রতিদিন", "Weekly": "সাপ্তাহিক", "Monthly": "মাসিক", "Quarterly": "ত্রৈমাসিক", "Yearly": "বার্ষিক", "Every 6 months": "প্রতি ৬ মাসে", "Every N days": "প্রতি N দিনে", "🏠 Rent": "🏠 ভাড়া", "💡 Utility bill": "💡 ইউটিলিটি বিল", "📺 Subscription": "📺 সাবস্ক্রিপশন", "💳 Card bill": "💳 কার্ডের বিল", "🛡️ Insurance": "🛡️ বীমা", "🏦 Loan / EMI": "🏦 ঋণ / কিস্তি", "🎓 School fee": "🎓 স্কুলের বেতন", "🧾 Other": "🧾 অন্যান্য", "Alerts fire while Fikro is open. Add a task or payment to your calendar for reminders when it's closed.": "Fikro খোলা থাকলে অ্যালার্ট আসে। বন্ধ থাকলেও মনে করাতে কাজ বা পেমেন্ট ক্যালেন্ডারে যোগ করুন।", "No timed tasks in the next 2 weeks": "আগামী ২ সপ্তাহে সময় দেওয়া কোনো কাজ নেই", "Give a task a time (e.g. “Call Abba 5pm”) and it shows up here with its reminder.": "কাজে সময় দিন (যেমন “আব্বাকে ফোন বিকাল ৫টা”), রিমাইন্ডারসহ এখানে দেখাবে।", "Calculated on the device (Islamic Foundation 18°, Hanafi Asr). Approximate; follow your local mosque.": "ডিভাইসেই হিসাব (ইসলামিক ফাউন্ডেশন ১৮°, হানাফি আসর)। আনুমানিক; স্থানীয় মসজিদের সময় মেনে চলুন।", "Calculated on the device (Islamic Foundation 18°, Shafiʿi Asr). Approximate; follow your local mosque.": "ডিভাইসেই হিসাব (ইসলামিক ফাউন্ডেশন ১৮°, শাফেয়ি আসর)। আনুমানিক; স্থানীয় মসজিদের সময় মেনে চলুন।", "Calculated on the device (Islamic Foundation Bangladesh method, 18°). Approximate, within a few minutes; follow your local mosque.": "ডিভাইসেই হিসাব (ইসলামিক ফাউন্ডেশন বাংলাদেশ পদ্ধতি, ১৮°)। কয়েক মিনিট এদিক-ওদিক হতে পারে; স্থানীয় মসজিদের সময় মেনে চলুন।", "Appearance": "চেহারা", "Theme": "থিম", "System": "সিস্টেম", "Light": "হালকা", "Dark": "গাঢ়", "Background": "ব্যাকগ্রাউন্ড", "Auto by time": "সময় অনুযায়ী", "Fixed scene": "নির্দিষ্ট দৃশ্য", "Off": "বন্ধ", "Pick a fixed scene": "একটি দৃশ্য বাছুন", "Background dim & blur": "ব্যাকগ্রাউন্ড ঝাপসা", "Show background on every screen": "সব স্ক্রিনে ব্যাকগ্রাউন্ড", "Accent colour": "মূল রং", "Text size": "লেখার আকার", "Small": "ছোট", "Default": "স্বাভাবিক", "Large": "বড়", "Greeting name": "সম্ভাষণের নাম", "Leave empty for no name": "নাম না চাইলে খালি রাখুন", "Greet with “Assalamu alaikum” at dawn": "ভোরে “আসসালামু আলাইকুম” বলে সম্ভাষণ", "Today layout": "আজকের বিন্যাস", "Compact": "সংক্ষিপ্ত", "Detailed": "বিস্তারিত", "Detailed adds the quote, progress ring and weekly stats.": "বিস্তারিত বিন্যাসে উক্তি, অগ্রগতি ও সাপ্তাহিক হিসাব দেখায়।", "Dawn": "ভোর", "Morning": "সকাল", "Afternoon": "দুপুর", "Evening": "সন্ধ্যা", "Night": "রাত", "App Lock": "অ্যাপ লক", "Turn on App Lock": "অ্যাপ লক চালু", "Lock now": "এখনই লক", "Fikro is locked": "Fikro লক করা", "Unlock": "আনলক", "Forgot PIN?": "পিন ভুলে গেছেন?", "PIN": "পিন", "New PIN (4–6 digits)": "নতুন পিন (৪–৬ সংখ্যা)", "Repeat PIN": "পিন আবার দিন", "Use fingerprint or face": "ফিঙ্গারপ্রিন্ট বা মুখ ব্যবহার", "Unlock with fingerprint / face": "ফিঙ্গারপ্রিন্ট / মুখ দিয়ে আনলক", "Lock again after leaving the app": "অ্যাপ থেকে বের হলে আবার লক", "Immediately": "সাথে সাথে", "After 1 minute": "১ মিনিট পরে", "After 5 minutes": "৫ মিনিট পরে", "After 15 minutes": "১৫ মিনিট পরে", "Install": "ইনস্টল", "Install Fikro": "Fikro ইনস্টল করুন", "Full screen, offline, one tap from your home screen.": "পুরো স্ক্রিন, অফলাইন, হোম স্ক্রিন থেকে এক ট্যাপে।", "Not now": "এখন না", "Add to Home Screen": "হোম স্ক্রিনে যোগ", "Start screen": "শুরুর স্ক্রিন", "Week starts on": "সপ্তাহ শুরু", "Notifications": "নোটিফিকেশন", "Allow notifications": "নোটিফিকেশন চালু", "Show prayer times on Today (Dhaka)": "আজ-এ নামাজের সময় দেখান (ঢাকা)", "Asr calculation": "আসরের হিসাব", "Asr time": "আসরের সময়", "Hanafi": "হানাফি", "Shafi'i": "শাফেয়ি", "Hijri date adjustment": "হিজরি তারিখ সমন্বয়", "−1 day (Bangladesh)": "−১ দিন (বাংলাদেশ)", "0 (Umm al-Qura)": "০ (উম্মুল কুরা)", "−2 days": "−২ দিন", "Backup": "ব্যাকআপ", "Export .json": "এক্সপোর্ট .json", "Import file": "ফাইল ইমপোর্ট", "Copy backup": "ব্যাকআপ কপি", "Storage": "সংরক্ষণ", "Keep data persistent": "ডেটা স্থায়ী রাখুন", "Recovery copies": "পুনরুদ্ধার কপি", "Erase and reset": "মুছে রিসেট", "Saved on this device. Export a backup anytime.": "এই ডিভাইসে সংরক্ষিত। যেকোনো সময় ব্যাকআপ নিন।", "Keyboard shortcuts": "কিবোর্ড শর্টকাট", "Insights": "পরামর্শ", "Pinned filters": "পিন করা ফিল্টার", "Language": "ভাষা", "Close": "বন্ধ", "Cancel": "বাতিল", "Save": "সংরক্ষণ", "Save and close": "সংরক্ষণ করে বন্ধ", "Back": "ফিরে যান", "Next": "পরবর্তী", "Skip": "বাদ দিন", "Later": "পরে", "Open": "খুলুন", "Edit…": "এডিট…", "Share": "শেয়ার", "Copy": "কপি", "Task": "কাজ", "Note": "নোট", "New task": "নতুন কাজ", "Add a task or a note": "কাজ বা নোট যোগ করুন", "Call Abba tomorrow 5pm #family !": "আব্বাকে ফোন কাল বিকাল ৫টা #family !", "More options": "আরও অপশন", "Date": "তারিখ", "Time": "সময়", "Time (reminder)": "সময় (রিমাইন্ডার)", "Due date": "শেষ তারিখ", "Steps": "ধাপ", "Add a step": "ধাপ যোগ", "Add a step…": "ধাপ যোগ…", "Details, links, numbers…": "বিস্তারিত, লিংক, নম্বর…", "Project": "প্রজেক্ট", "Goal": "লক্ষ্য", "Goal (optional)": "লক্ষ্য (ঐচ্ছিক)", "Remind me": "মনে করাবে", "At the time": "ঠিক সময়ে", "5 min before": "৫ মিনিট আগে", "15 min before": "১৫ মিনিট আগে", "30 min before": "৩০ মিনিট আগে", "1 hour before": "১ ঘণ্টা আগে", "Repeats": "পুনরাবৃত্তি", "Never": "কখনো না", "📅 Add to Google Calendar": "📅 গুগল ক্যালেন্ডারে যোগ", "Download .ics": ".ics ডাউনলোড", "📌 Pin to the top of its list": "📌 লিস্টের উপরে পিন", "⭐ In Top 3 focus": "⭐ সেরা ৩ ফোকাসে", "Inbox triage": "ইনবক্স গোছানো", "Triage inbox": "ইনবক্স গোছান", "Done for now": "আপাতত শেষ", "Weekly review": "সাপ্তাহিক পর্যালোচনা", "Close the day": "দিন শেষ", "Roll over to tomorrow": "কালকে সরান", "Tomorrow's top 3": "কালকের সেরা ৩", "Set a focus for the week": "সপ্তাহের ফোকাস ঠিক করুন", "This week’s focus": "এই সপ্তাহের ফোকাস", "This week's focus and goals": "এই সপ্তাহের ফোকাস ও লক্ষ্য", "Move all to today": "সব আজকে আনুন", "Hide this insight for today": "আজকের জন্য লুকান", "Plan the week": "সপ্তাহ পরিকল্পনা", "Start review": "পর্যালোচনা শুরু", "Open payments": "পেমেন্ট খুলুন", "Open goal": "লক্ষ্য খুলুন", "Open project": "প্রজেক্ট খুলুন", "day streak": "দিন টানা", "done today": "আজ শেষ", "Today's progress": "আজকের অগ্রগতি", "Motivation. Tap for another.": "অনুপ্রেরণা। আরেকটির জন্য ট্যাপ করুন।", "No matches": "কিছু মেলেনি", "Close search": "খোঁজা বন্ধ", "Clear search": "খোঁজা মুছুন", "Move through search results": "ফলাফলে যান", "Dismiss notice": "বার্তা বন্ধ", "Close sheet": "বন্ধ", "Status": "অবস্থা", "Progress": "অগ্রগতি", "Target": "লক্ষ্যমাত্রা", "Target date": "লক্ষ্য তারিখ", "Deadline": "শেষ সময়", "Why it matters": "কেন জরুরি", "Horizon": "সময়সীমা", "Unit": "একক", "Track progress by": "অগ্রগতি মাপুন", "Assalamu alaikum": "আসসালামু আলাইকুম", "Good morning": "শুভ সকাল", "Good afternoon": "শুভ অপরাহ্ন", "Good evening": "শুভ সন্ধ্যা", "Good night": "শুভ রাত্রি", "Rise and shine": "জেগে উঠুন", "Early start": "ভোরের শুরু", "A fresh start": "নতুন শুরু", "Bismillah. A new day begins": "বিসমিল্লাহ। নতুন দিন শুরু", "Fajr calm, clear mind": "ফজরের প্রশান্তি, পরিষ্কার মন", "The day is yours": "দিনটা আপনার", "Quiet hours, clear mind": "নীরব সময়, পরিষ্কার মন", "Let's make today count": "আজকের দিনটা কাজে লাগাই", "One clear step at a time": "এক এক করে স্পষ্ট পদক্ষেপ", "Top 3 first, the rest will follow": "আগে সেরা ৩, বাকিটা পরে", "Keep the momentum": "গতি ধরে রাখুন", "Halfway there, keep going": "অর্ধেক পথ, চালিয়ে যান", "Steady wins the day": "ধীরে স্থির, জয় নিশ্চিত", "Time to wind down": "এবার একটু থামুন", "Wrap up and reflect": "গুছিয়ে নিন, ভাবুন", "Finish light, rest well": "হালকা শেষ, ভালো বিশ্রাম", "Rest well": "ভালো বিশ্রাম নিন", "Tomorrow is a fresh page": "কাল নতুন পাতা", "Rest is productive too": "বিশ্রামও কাজের অংশ", "Preview mode: this browser blocks storage, so changes last only until you close the page. Export a backup in Settings to keep them.": "প্রিভিউ মোড: এই ব্রাউজার সংরক্ষণ আটকায়, তাই পাতা বন্ধ করলে পরিবর্তন থাকবে না। রাখতে সেটিংসে ব্যাকআপ নিন।", "Undo": "ফেরান", "Restored": "ফেরানো হয়েছে", "Added": "যোগ হয়েছে", "Saved": "সংরক্ষিত", "Deleted": "মুছে ফেলা হয়েছে", "Trash": "ট্র্যাশ", "next": "পরের", "Monthly, all recurring": "মাসিক, সব নিয়মিত", "This month": "এই মাস", "This year": "এই বছর", "All on time ✓": "সব সময়মতো ✓", "Not yet": "এখনো না", "So far": "এ পর্যন্ত", "at the time": "ঠিক সময়ে", "Auto": "অটো", "Auto (Misc)": "অটো (অন্যান্য)", "Filter": "ফিল্টার করুন", "Filter items": "আইটেম ফিল্টার করুন", "Next day": "পরের দিন", "Previous day": "আগের দিন", "Add a milestone": "মাইলস্টোন যোগ", "Add a milestone…": "মাইলস্টোন যোগ…", "Add a task to this project": "এই প্রজেক্টে কাজ যোগ", "Add a task to this project…": "এই প্রজেক্টে কাজ যোগ…", "Add link": "লিংক যোগ", "Link name": "লিংকের নাম", "Link address": "লিংকের ঠিকানা", "Link (optional)": "লিংক (ঐচ্ছিক)", "Label (optional)": "লেবেল (ঐচ্ছিক)", "Note label (optional)": "নোটের লেবেল (ঐচ্ছিক)", "Project name": "প্রজেক্টের নাম", "Pick a task…": "একটি কাজ বাছুন…", "Pick a task for priority 1": "অগ্রাধিকার ১-এর কাজ বাছুন", "Pick a task for priority 2": "অগ্রাধিকার ২-এর কাজ বাছুন", "Pick a task for priority 3": "অগ্রাধিকার ৩-এর কাজ বাছুন", "Priority 1": "অগ্রাধিকার ১", "Priority 2": "অগ্রাধিকার ২", "Priority 3": "অগ্রাধিকার ৩", "Mark priority 1 done": "অগ্রাধিকার ১ শেষ", "Mark priority 2 done": "অগ্রাধিকার ২ শেষ", "Mark priority 3 done": "অগ্রাধিকার ৩ শেষ", "Increase progress": "অগ্রগতি বাড়ান", "Decrease progress": "অগ্রগতি কমান", "Toggle checklist item": "চেকলিস্টে টিক দিন", "Every how many days?": "কত দিন পরপর?", "When?": "কখন?", "A number": "একটি সংখ্যা", "Alhamdulillah for…": "আলহামদুলিল্লাহ, যার জন্য…", "Wins, progress, good habits…": "অর্জন, অগ্রগতি, ভালো অভ্যাস…", "Your motivation, in a line or two": "আপনার অনুপ্রেরণা, এক-দুই লাইনে", "Look back": "ফিরে দেখা", "Loose ends": "বাকি কাজ", "Alerts work while Fikro is open. For reminders when it's closed, use Add to Calendar.": "Fikro খোলা থাকলে অ্যালার্ট কাজ করে। বন্ধ থাকলেও মনে করাতে ক্যালেন্ডারে যোগ করুন।", "Fikro alerts you while it's open. A calendar event reminds you even when Fikro is closed.": "Fikro খোলা থাকলে সতর্ক করে। ক্যালেন্ডার ইভেন্ট বন্ধ থাকলেও মনে করায়।", "Fikro reminds you while it's open. A calendar event (repeating, with an alert on the reminder day) works when it's closed.": "Fikro খোলা থাকলে মনে করায়। বন্ধ থাকলে ক্যালেন্ডার ইভেন্ট (নিয়মিত, রিমাইন্ডারের দিনে অ্যালার্ট) কাজ করে।", "Set a time to get a reminder and add it to your calendar.": "রিমাইন্ডার পেতে সময় দিন এবং ক্যালেন্ডারে যোগ করুন।", "No timed tasks. Give a task a time and it’s blocked in here.": "সময় দেওয়া কোনো কাজ নেই। কাজে সময় দিলে এখানে বসে যাবে।", "Ticking the last step completes the task": "শেষ ধাপে টিক দিলে কাজ শেষ হয়", "Lock Fikro on this device": "এই ডিভাইসে Fikro লক করুন", "Locks the app on this device. Your data stays on the device; Cloudflare Access protects the web address.": "এই ডিভাইসে অ্যাপ লক করে। ডেটা ডিভাইসেই থাকে; ওয়েব ঠিকানা Cloudflare Access দিয়ে সুরক্ষিত।", "Fingerprint / face isn't available in this browser, so Fikro uses your PIN.": "এই ব্রাউজারে ফিঙ্গারপ্রিন্ট / মুখ নেই, তাই Fikro পিন ব্যবহার করে।", "This browser can't store a PIN securely, so App Lock is unavailable here.": "এই ব্রাউজার নিরাপদে পিন রাখতে পারে না, তাই এখানে অ্যাপ লক নেই।", "Reset Fikro on this device.": "এই ডিভাইসে Fikro রিসেট করুন।", "This erases all tasks, notes, goals and plans stored here, and removes the lock. You can import a backup you exported earlier.": "এতে এখানকার সব কাজ, নোট, লক্ষ্য ও পরিকল্পনা মুছে যাবে এবং লক সরে যাবে। আগের ব্যাকআপ ইমপোর্ট করতে পারবেন।", "Type ERASE to confirm": "নিশ্চিত করতে ERASE লিখুন", "Start fresh": "নতুন করে শুরু", "Replace everything": "সব বদলে দিন", "Merge (keep newer copies)": "মিলিয়ে নিন (নতুনগুলো রাখুন)", "When importing": "ইমপোর্টের সময়", "Import pasted JSON": "পেস্ট করা JSON ইমপোর্ট", "Paste exported JSON here": "এক্সপোর্ট করা JSON এখানে পেস্ট করুন", "Copy or paste a backup as text": "ব্যাকআপ লেখা হিসেবে কপি বা পেস্ট", "Backup JSON": "ব্যাকআপ JSON", "Copies Fikro kept aside (before upgrades, or if saved data was ever damaged).": "Fikro যে কপিগুলো আলাদা রেখেছে (আপডেটের আগে, বা ডেটা নষ্ট হলে)।", "Last used": "শেষ ব্যবহার", "Add Fikro to your Home Screen": "হোম স্ক্রিনে Fikro যোগ করুন", "Shortcuts:": "শর্টকাট:", "This help": "এই সাহায্য", "Tip: type": "টিপ: লিখুন", "Tasks & Deen": "কাজ ও দ্বীন", "e.g. Office move": "যেমন: অফিস বদল", "e.g. Read 12 books": "যেমন: ১২টি বই পড়া", "e.g. Internet, House rent, Netflix": "যেমন: ইন্টারনেট, বাসা ভাড়া, Netflix", "bKash, card ending 1234, account no., reference…": "বিকাশ, কার্ডের শেষ ১২৩৪, অ্যাকাউন্ট নং, রেফারেন্স…", "Green accent": "সবুজ", "Blue accent": "নীল", "Purple accent": "বেগুনি", "Rose accent": "গোলাপি", "Orange accent": "কমলা", "Teal accent": "ফিরোজা", "yellow": "হলুদ", "blue": "নীল", "pink": "গোলাপি", "mint": "পুদিনা", "lilac": "বেগুনি", "peach": "পীচ", "Scroll and tap": "স্ক্রল করে ট্যাপ", "Calendar": "ক্যালেন্ডার", "Changes with the time of day. Now: Night.": "দিনের সময়ের সাথে বদলায়। এখন: রাত।", "Changes with the time of day. Now: Dawn.": "দিনের সময়ের সাথে বদলায়। এখন: ভোর।", "Changes with the time of day. Now: Morning.": "দিনের সময়ের সাথে বদলায়। এখন: সকাল।", "Changes with the time of day. Now: Afternoon.": "দিনের সময়ের সাথে বদলায়। এখন: দুপুর।", "Changes with the time of day. Now: Evening.": "দিনের সময়ের সাথে বদলায়। এখন: সন্ধ্যা।"};
+  const BN = {"Today": "আজ", "Upcoming": "আসন্ন", "All": "সব", "Plan": "পরিকল্পনা", "Tasks": "কাজ", "Notes": "নোট", "Reminders": "রিমাইন্ডার", "All tasks": "সব কাজ", "Search": "খুঁজুন", "Search (/)": "খুঁজুন (/)", "Settings": "সেটিংস", "Search everything": "সবকিছু খুঁজুন", "Search everything (/ or Ctrl K)": "সবকিছু খুঁজুন (/ বা Ctrl K)", "Search tasks, notes, goals…": "কাজ, নোট, লক্ষ্য খুঁজুন…", "Quick add to today": "আজকের জন্য দ্রুত যোগ", "Add to today… e.g. Call Abba 5pm #family": "আজ যোগ করুন… যেমন: আব্বাকে ফোন বিকাল ৫টা #family", "Add task": "কাজ যোগ", "Add": "যোগ", "New task or note": "নতুন কাজ বা নোট", "Sections": "বিভাগ", "Tasks views": "কাজের ভিউ", "⭐ Top 3 focus": "⭐ সেরা ৩ ফোকাস", "Overdue": "সময় পার হয়ে গেছে", "This week": "এই সপ্তাহ", "Pinned links": "পিন করা লিংক", "🌙 Shut down the day": "🌙 দিন শেষ করুন", "Shut down the day": "দিন শেষ করুন", "Review, roll over, pick tomorrow's top 3": "পর্যালোচনা, বাকি কাজ সরান, কালকের সেরা ৩ বাছুন", "Add to Top 3 focus": "সেরা ৩-এ যোগ করুন", "Remove from Top 3 focus": "সেরা ৩ থেকে সরান", "Edit task:": "কাজ এডিট:", "Edit task": "কাজ এডিট", "✓ Done": "✓ শেষ", "Delete": "মুছুন", "Done": "শেষ", "Drag to reorder": "সাজাতে টানুন", "Has notes": "নোট আছে", "Steps done": "ধাপ শেষ", "Pinned": "পিন করা", "📌 Pinned": "📌 পিন করা", "Others": "অন্যান্য", "Fajr": "ফজর", "Sunrise": "সূর্যোদয়", "Dhuhr": "জোহর", "Asr": "আসর", "Maghrib": "মাগরিব", "Isha": "এশা", "Work": "কাজ", "Personal": "ব্যক্তিগত", "Family": "পরিবার", "Health": "স্বাস্থ্য", "Finance": "অর্থ", "Learning": "শেখা", "Deen": "দ্বীন", "Misc": "অন্যান্য", "General": "সাধারণ", "P1 Urgent": "P1 জরুরি", "P2 High": "P2 উচ্চ", "P3 Normal": "P3 সাধারণ", "P4 Low": "P4 কম", "High priority": "উচ্চ অগ্রাধিকার", "Low priority": "কম অগ্রাধিকার", "Priority": "অগ্রাধিকার", "Tomorrow": "আগামীকাল", "Next week": "আগামী সপ্তাহ", "Someday": "কোনো একদিন", "No date": "তারিখ নেই", "Due this week": "এই সপ্তাহে", "Monday": "সোমবার", "Tuesday": "মঙ্গলবার", "Wednesday": "বুধবার", "Thursday": "বৃহস্পতিবার", "Friday": "শুক্রবার", "Saturday": "শনিবার", "Sunday": "রবিবার", "By date": "তারিখ অনুযায়ী", "By priority": "অগ্রাধিকার অনুযায়ী", "Matrix": "ম্যাট্রিক্স", "Task view": "কাজের ভিউ", "Filter tasks (try “bills”, “overdue”, “#work”)": "কাজ ফিল্টার করুন (যেমন “bills”, “overdue”, “#work”)", "Filter tasks": "কাজ ফিল্টার করুন", "Filter by priority": "অগ্রাধিকার দিয়ে ফিল্টার করুন", "Filter by category": "বিভাগ দিয়ে ফিল্টার করুন", "👉 Swipe right to complete, 👈 left to delete. Hold or drag ⋮⋮ to reorder. Tap a task to edit.": "👉 ডানে টানলে শেষ, 👈 বামে টানলে মুছে যাবে। ⋮⋮ ধরে টেনে সাজান। এডিট করতে কাজে ট্যাপ করুন।", "Got it": "বুঝেছি", "Completed": "সম্পন্ন", "Archive completed": "সম্পন্নগুলো আর্কাইভ", "Planner": "প্ল্যানার", "Goals": "লক্ষ্য", "Projects": "প্রজেক্ট", "Plan section": "পরিকল্পনা বিভাগ", "Planner view": "প্ল্যানার ভিউ", "Day": "দিন", "Week": "সপ্তাহ", "Month": "মাস", "Year": "বছর", "Quarter": "ত্রৈমাসিক", "Top 3 priorities": "সেরা ৩ অগ্রাধিকার", "Schedule": "শিডিউল", "End-of-day reflection": "দিনশেষের ভাবনা", "Daily intention": "আজকের নিয়ত", "Today I will…": "আজ আমি…", "What went well today?": "আজ কী ভালো হলো?", "What to improve?": "কী ভালো করা যায়?", "What did I learn?": "কী শিখলাম?", "What went well?": "কী ভালো হলো?", "What got in the way?": "কী বাধা দিল?", "Gratitude": "কৃতজ্ঞতা", "Mood": "মেজাজ", "Wins": "অর্জন", "Lessons": "শিক্ষা", "Next week's focus": "আগামী সপ্তাহের ফোকাস", "Next week is about…": "আগামী সপ্তাহের লক্ষ্য…", "Monthly goals": "মাসিক লক্ষ্য", "Yearly goals": "বার্ষিক লক্ষ্য", "Month by month": "মাস অনুযায়ী", "+ Add": "+ যোগ", "+ Goal": "+ লক্ষ্য", "+ Project": "+ প্রজেক্ট", "New goal": "নতুন লক্ষ্য", "New project": "নতুন প্রজেক্ট", "Active": "চলমান", "Achieved": "অর্জিত", "Paused": "স্থগিত", "Planning": "পরিকল্পনায়", "On hold": "স্থগিত", "Milestones": "মাইলস্টোন", "Linked tasks": "সংযুক্ত কাজ", "New note": "নতুন নোট", "Quick note": "দ্রুত নোট", "Filter notes": "নোট ফিল্টার করুন", "Filter notes (try “meeting”, “#label”, “photo”)": "নোট ফিল্টার করুন (যেমন “meeting”, “#label”, “photo”)", "Jot a quick note… (first line becomes the title)": "দ্রুত লিখুন… (প্রথম লাইন শিরোনাম হবে)", "Write something…  (start a line with - [ ] for a checklist; paste or add images)": "কিছু লিখুন… (চেকলিস্টের জন্য লাইনের শুরুতে - [ ] দিন; ছবি যোগ বা পেস্ট করুন)", "Title": "শিরোনাম", "Note title": "নোটের শিরোনাম", "Note body": "নোটের লেখা", "Note colour": "নোটের রং", "Pin note": "নোট পিন করুন", "Archive note": "নোট আর্কাইভ", "Delete note": "নোট মুছুন", "Share note": "নোট শেয়ার", "Save note": "নোট সংরক্ষণ", "Edit note": "নোট এডিট", "Add image": "ছবি যোগ", "Image": "ছবি", "Images": "ছবি", "Close image": "ছবি বন্ধ", "Next image": "পরের ছবি", "Previous image": "আগের ছবি", "Remove image from note": "নোট থেকে ছবি সরান", "Checklist": "চেকলিস্ট", "Blank": "ফাঁকা", "Empty page": "খালি পাতা", "Meeting": "মিটিং", "Daily reflection": "দৈনিক ভাবনা", "Tick items off": "টিক দিয়ে শেষ করুন", "Agenda, notes, actions": "আলোচ্য, নোট, করণীয়", "Gratitude, wins, tomorrow": "কৃতজ্ঞতা, অর্জন, আগামীকাল", "Or start from a template": "অথবা টেমপ্লেট থেকে শুরু", "🗄 Archive": "🗄 আর্কাইভ", "🗑 Trash": "🗑 ট্র্যাশ", "Archive": "আর্কাইভ", "Empty Trash": "ট্র্যাশ খালি করুন", "💳 Renewals & payments": "💳 রিনিউ ও পেমেন্ট", "⏰ Task reminders": "⏰ কাজের রিমাইন্ডার", "🕌 Prayer times · Dhaka": "🕌 নামাজের সময় · ঢাকা", "Mark paid": "পরিশোধ", "New payment": "নতুন পেমেন্ট", "Paid": "পরিশোধ", "Due soon": "শিগগির দিতে হবে", "Recent payments": "সাম্প্রতিক পেমেন্ট", "None paid yet": "এখনো কিছু দেওয়া হয়নি", "Tap to see payments": "পেমেন্ট দেখতে ট্যাপ করুন", "Payments summary": "পেমেন্টের সারাংশ", "Name": "নাম", "Amount": "পরিমাণ", "Currency": "মুদ্রা", "Next due": "পরের তারিখ", "Repeat": "পুনরাবৃত্তি", "Remind days before": "কত দিন আগে মনে করাবে", "Renews automatically": "অটো রিনিউ", "Payment method / notes": "পেমেন্টের মাধ্যম / নোট", "Category": "বিভাগ", "One-time": "একবার", "Daily": "প্রতিদিন", "Weekly": "সাপ্তাহিক", "Monthly": "মাসিক", "Quarterly": "ত্রৈমাসিক", "Yearly": "বার্ষিক", "Every 6 months": "প্রতি ৬ মাসে", "Every N days": "প্রতি N দিনে", "🏠 Rent": "🏠 ভাড়া", "💡 Utility bill": "💡 ইউটিলিটি বিল", "📺 Subscription": "📺 সাবস্ক্রিপশন", "💳 Card bill": "💳 কার্ডের বিল", "🛡️ Insurance": "🛡️ বীমা", "🏦 Loan / EMI": "🏦 ঋণ / কিস্তি", "🎓 School fee": "🎓 স্কুলের বেতন", "🧾 Other": "🧾 অন্যান্য", "Alerts fire while BirdsVee is open. Add a task or payment to your calendar for reminders when it's closed.": "BirdsVee খোলা থাকলে অ্যালার্ট আসে। বন্ধ থাকলেও মনে করাতে কাজ বা পেমেন্ট ক্যালেন্ডারে যোগ করুন।", "No timed tasks in the next 2 weeks": "আগামী ২ সপ্তাহে সময় দেওয়া কোনো কাজ নেই", "Give a task a time (e.g. “Call Abba 5pm”) and it shows up here with its reminder.": "কাজে সময় দিন (যেমন “আব্বাকে ফোন বিকাল ৫টা”), রিমাইন্ডারসহ এখানে দেখাবে।", "Calculated on the device (Islamic Foundation 18°, Hanafi Asr). Approximate; follow your local mosque.": "ডিভাইসেই হিসাব (ইসলামিক ফাউন্ডেশন ১৮°, হানাফি আসর)। আনুমানিক; স্থানীয় মসজিদের সময় মেনে চলুন।", "Calculated on the device (Islamic Foundation 18°, Shafiʿi Asr). Approximate; follow your local mosque.": "ডিভাইসেই হিসাব (ইসলামিক ফাউন্ডেশন ১৮°, শাফেয়ি আসর)। আনুমানিক; স্থানীয় মসজিদের সময় মেনে চলুন।", "Calculated on the device (Islamic Foundation Bangladesh method, 18°). Approximate, within a few minutes; follow your local mosque.": "ডিভাইসেই হিসাব (ইসলামিক ফাউন্ডেশন বাংলাদেশ পদ্ধতি, ১৮°)। কয়েক মিনিট এদিক-ওদিক হতে পারে; স্থানীয় মসজিদের সময় মেনে চলুন।", "Appearance": "চেহারা", "Theme": "থিম", "System": "সিস্টেম", "Light": "হালকা", "Dark": "গাঢ়", "Background": "ব্যাকগ্রাউন্ড", "Auto by time": "সময় অনুযায়ী", "Fixed scene": "নির্দিষ্ট দৃশ্য", "Off": "বন্ধ", "Pick a fixed scene": "একটি দৃশ্য বাছুন", "Background dim & blur": "ব্যাকগ্রাউন্ড ঝাপসা", "Show background on every screen": "সব স্ক্রিনে ব্যাকগ্রাউন্ড", "Accent colour": "মূল রং", "Text size": "লেখার আকার", "Small": "ছোট", "Default": "স্বাভাবিক", "Large": "বড়", "Greeting name": "সম্ভাষণের নাম", "Leave empty for no name": "নাম না চাইলে খালি রাখুন", "Greet with “Assalamu alaikum” at dawn": "ভোরে “আসসালামু আলাইকুম” বলে সম্ভাষণ", "Today layout": "আজকের বিন্যাস", "Compact": "সংক্ষিপ্ত", "Detailed": "বিস্তারিত", "Detailed adds the quote, progress ring and weekly stats.": "বিস্তারিত বিন্যাসে উক্তি, অগ্রগতি ও সাপ্তাহিক হিসাব দেখায়।", "Dawn": "ভোর", "Morning": "সকাল", "Afternoon": "দুপুর", "Evening": "সন্ধ্যা", "Night": "রাত", "App Lock": "অ্যাপ লক", "Turn on App Lock": "অ্যাপ লক চালু", "Lock now": "এখনই লক", "BirdsVee is locked": "BirdsVee লক করা", "Unlock": "আনলক", "Forgot PIN?": "পিন ভুলে গেছেন?", "PIN": "পিন", "New PIN (4–6 digits)": "নতুন পিন (৪–৬ সংখ্যা)", "Repeat PIN": "পিন আবার দিন", "Use fingerprint or face": "ফিঙ্গারপ্রিন্ট বা মুখ ব্যবহার", "Unlock with fingerprint / face": "ফিঙ্গারপ্রিন্ট / মুখ দিয়ে আনলক", "Lock again after leaving the app": "অ্যাপ থেকে বের হলে আবার লক", "Immediately": "সাথে সাথে", "After 1 minute": "১ মিনিট পরে", "After 5 minutes": "৫ মিনিট পরে", "After 15 minutes": "১৫ মিনিট পরে", "Install": "ইনস্টল", "Install BirdsVee": "BirdsVee ইনস্টল করুন", "Full screen, offline, one tap from your home screen.": "পুরো স্ক্রিন, অফলাইন, হোম স্ক্রিন থেকে এক ট্যাপে।", "Not now": "এখন না", "Add to Home Screen": "হোম স্ক্রিনে যোগ", "Start screen": "শুরুর স্ক্রিন", "Week starts on": "সপ্তাহ শুরু", "Notifications": "নোটিফিকেশন", "Allow notifications": "নোটিফিকেশন চালু", "Show prayer times on Today (Dhaka)": "আজ-এ নামাজের সময় দেখান (ঢাকা)", "Asr calculation": "আসরের হিসাব", "Asr time": "আসরের সময়", "Hanafi": "হানাফি", "Shafi'i": "শাফেয়ি", "Hijri date adjustment": "হিজরি তারিখ সমন্বয়", "−1 day (Bangladesh)": "−১ দিন (বাংলাদেশ)", "0 (Umm al-Qura)": "০ (উম্মুল কুরা)", "−2 days": "−২ দিন", "Backup": "ব্যাকআপ", "Export .json": "এক্সপোর্ট .json", "Import file": "ফাইল ইমপোর্ট", "Copy backup": "ব্যাকআপ কপি", "Storage": "সংরক্ষণ", "Keep data persistent": "ডেটা স্থায়ী রাখুন", "Recovery copies": "পুনরুদ্ধার কপি", "Erase and reset": "মুছে রিসেট", "Saved on this device. Export a backup anytime.": "এই ডিভাইসে সংরক্ষিত। যেকোনো সময় ব্যাকআপ নিন।", "Keyboard shortcuts": "কিবোর্ড শর্টকাট", "Insights": "পরামর্শ", "Pinned filters": "পিন করা ফিল্টার", "Language": "ভাষা", "Close": "বন্ধ", "Cancel": "বাতিল", "Save": "সংরক্ষণ", "Save and close": "সংরক্ষণ করে বন্ধ", "Back": "ফিরে যান", "Next": "পরবর্তী", "Skip": "বাদ দিন", "Later": "পরে", "Open": "খুলুন", "Edit…": "এডিট…", "Share": "শেয়ার", "Copy": "কপি", "Task": "কাজ", "Note": "নোট", "New task": "নতুন কাজ", "Add a task or a note": "কাজ বা নোট যোগ করুন", "Call Abba tomorrow 5pm #family !": "আব্বাকে ফোন কাল বিকাল ৫টা #family !", "More options": "আরও অপশন", "Date": "তারিখ", "Time": "সময়", "Time (reminder)": "সময় (রিমাইন্ডার)", "Due date": "শেষ তারিখ", "Steps": "ধাপ", "Add a step": "ধাপ যোগ", "Add a step…": "ধাপ যোগ…", "Details, links, numbers…": "বিস্তারিত, লিংক, নম্বর…", "Project": "প্রজেক্ট", "Goal": "লক্ষ্য", "Goal (optional)": "লক্ষ্য (ঐচ্ছিক)", "Remind me": "মনে করাবে", "At the time": "ঠিক সময়ে", "5 min before": "৫ মিনিট আগে", "15 min before": "১৫ মিনিট আগে", "30 min before": "৩০ মিনিট আগে", "1 hour before": "১ ঘণ্টা আগে", "Repeats": "পুনরাবৃত্তি", "Never": "কখনো না", "📅 Add to Google Calendar": "📅 গুগল ক্যালেন্ডারে যোগ", "Download .ics": ".ics ডাউনলোড", "📌 Pin to the top of its list": "📌 লিস্টের উপরে পিন", "⭐ In Top 3 focus": "⭐ সেরা ৩ ফোকাসে", "Inbox triage": "ইনবক্স গোছানো", "Triage inbox": "ইনবক্স গোছান", "Done for now": "আপাতত শেষ", "Weekly review": "সাপ্তাহিক পর্যালোচনা", "Close the day": "দিন শেষ", "Roll over to tomorrow": "কালকে সরান", "Tomorrow's top 3": "কালকের সেরা ৩", "Set a focus for the week": "সপ্তাহের ফোকাস ঠিক করুন", "This week’s focus": "এই সপ্তাহের ফোকাস", "This week's focus and goals": "এই সপ্তাহের ফোকাস ও লক্ষ্য", "Move all to today": "সব আজকে আনুন", "Hide this insight for today": "আজকের জন্য লুকান", "Plan the week": "সপ্তাহ পরিকল্পনা", "Start review": "পর্যালোচনা শুরু", "Open payments": "পেমেন্ট খুলুন", "Open goal": "লক্ষ্য খুলুন", "Open project": "প্রজেক্ট খুলুন", "day streak": "দিন টানা", "done today": "আজ শেষ", "Today's progress": "আজকের অগ্রগতি", "Motivation. Tap for another.": "অনুপ্রেরণা। আরেকটির জন্য ট্যাপ করুন।", "No matches": "কিছু মেলেনি", "Close search": "খোঁজা বন্ধ", "Clear search": "খোঁজা মুছুন", "Move through search results": "ফলাফলে যান", "Dismiss notice": "বার্তা বন্ধ", "Close sheet": "বন্ধ", "Status": "অবস্থা", "Progress": "অগ্রগতি", "Target": "লক্ষ্যমাত্রা", "Target date": "লক্ষ্য তারিখ", "Deadline": "শেষ সময়", "Why it matters": "কেন জরুরি", "Horizon": "সময়সীমা", "Unit": "একক", "Track progress by": "অগ্রগতি মাপুন", "Assalamu alaikum": "আসসালামু আলাইকুম", "Good morning": "শুভ সকাল", "Good afternoon": "শুভ অপরাহ্ন", "Good evening": "শুভ সন্ধ্যা", "Good night": "শুভ রাত্রি", "Rise and shine": "জেগে উঠুন", "Early start": "ভোরের শুরু", "A fresh start": "নতুন শুরু", "Bismillah. A new day begins": "বিসমিল্লাহ। নতুন দিন শুরু", "Fajr calm, clear mind": "ফজরের প্রশান্তি, পরিষ্কার মন", "The day is yours": "দিনটা আপনার", "Quiet hours, clear mind": "নীরব সময়, পরিষ্কার মন", "Let's make today count": "আজকের দিনটা কাজে লাগাই", "One clear step at a time": "এক এক করে স্পষ্ট পদক্ষেপ", "Top 3 first, the rest will follow": "আগে সেরা ৩, বাকিটা পরে", "Keep the momentum": "গতি ধরে রাখুন", "Halfway there, keep going": "অর্ধেক পথ, চালিয়ে যান", "Steady wins the day": "ধীরে স্থির, জয় নিশ্চিত", "Time to wind down": "এবার একটু থামুন", "Wrap up and reflect": "গুছিয়ে নিন, ভাবুন", "Finish light, rest well": "হালকা শেষ, ভালো বিশ্রাম", "Rest well": "ভালো বিশ্রাম নিন", "Tomorrow is a fresh page": "কাল নতুন পাতা", "Rest is productive too": "বিশ্রামও কাজের অংশ", "Preview mode: this browser blocks storage, so changes last only until you close the page. Export a backup in Settings to keep them.": "প্রিভিউ মোড: এই ব্রাউজার সংরক্ষণ আটকায়, তাই পাতা বন্ধ করলে পরিবর্তন থাকবে না। রাখতে সেটিংসে ব্যাকআপ নিন।", "Undo": "ফেরান", "Restored": "ফেরানো হয়েছে", "Added": "যোগ হয়েছে", "Saved": "সংরক্ষিত", "Deleted": "মুছে ফেলা হয়েছে", "Trash": "ট্র্যাশ", "next": "পরের", "Monthly, all recurring": "মাসিক, সব নিয়মিত", "This month": "এই মাস", "This year": "এই বছর", "All on time ✓": "সব সময়মতো ✓", "Not yet": "এখনো না", "So far": "এ পর্যন্ত", "at the time": "ঠিক সময়ে", "Auto": "অটো", "Auto (Misc)": "অটো (অন্যান্য)", "Filter": "ফিল্টার করুন", "Filter items": "আইটেম ফিল্টার করুন", "Next day": "পরের দিন", "Previous day": "আগের দিন", "Add a milestone": "মাইলস্টোন যোগ", "Add a milestone…": "মাইলস্টোন যোগ…", "Add a task to this project": "এই প্রজেক্টে কাজ যোগ", "Add a task to this project…": "এই প্রজেক্টে কাজ যোগ…", "Add link": "লিংক যোগ", "Link name": "লিংকের নাম", "Link address": "লিংকের ঠিকানা", "Link (optional)": "লিংক (ঐচ্ছিক)", "Label (optional)": "লেবেল (ঐচ্ছিক)", "Note label (optional)": "নোটের লেবেল (ঐচ্ছিক)", "Project name": "প্রজেক্টের নাম", "Pick a task…": "একটি কাজ বাছুন…", "Pick a task for priority 1": "অগ্রাধিকার ১-এর কাজ বাছুন", "Pick a task for priority 2": "অগ্রাধিকার ২-এর কাজ বাছুন", "Pick a task for priority 3": "অগ্রাধিকার ৩-এর কাজ বাছুন", "Priority 1": "অগ্রাধিকার ১", "Priority 2": "অগ্রাধিকার ২", "Priority 3": "অগ্রাধিকার ৩", "Mark priority 1 done": "অগ্রাধিকার ১ শেষ", "Mark priority 2 done": "অগ্রাধিকার ২ শেষ", "Mark priority 3 done": "অগ্রাধিকার ৩ শেষ", "Increase progress": "অগ্রগতি বাড়ান", "Decrease progress": "অগ্রগতি কমান", "Toggle checklist item": "চেকলিস্টে টিক দিন", "Every how many days?": "কত দিন পরপর?", "When?": "কখন?", "A number": "একটি সংখ্যা", "Alhamdulillah for…": "আলহামদুলিল্লাহ, যার জন্য…", "Wins, progress, good habits…": "অর্জন, অগ্রগতি, ভালো অভ্যাস…", "Your motivation, in a line or two": "আপনার অনুপ্রেরণা, এক-দুই লাইনে", "Look back": "ফিরে দেখা", "Loose ends": "বাকি কাজ", "Alerts work while BirdsVee is open. For reminders when it's closed, use Add to Calendar.": "BirdsVee খোলা থাকলে অ্যালার্ট কাজ করে। বন্ধ থাকলেও মনে করাতে ক্যালেন্ডারে যোগ করুন।", "BirdsVee alerts you while it's open. A calendar event reminds you even when BirdsVee is closed.": "BirdsVee খোলা থাকলে সতর্ক করে। ক্যালেন্ডার ইভেন্ট বন্ধ থাকলেও মনে করায়।", "BirdsVee reminds you while it's open. A calendar event (repeating, with an alert on the reminder day) works when it's closed.": "BirdsVee খোলা থাকলে মনে করায়। বন্ধ থাকলে ক্যালেন্ডার ইভেন্ট (নিয়মিত, রিমাইন্ডারের দিনে অ্যালার্ট) কাজ করে।", "Set a time to get a reminder and add it to your calendar.": "রিমাইন্ডার পেতে সময় দিন এবং ক্যালেন্ডারে যোগ করুন।", "No timed tasks. Give a task a time and it’s blocked in here.": "সময় দেওয়া কোনো কাজ নেই। কাজে সময় দিলে এখানে বসে যাবে।", "Ticking the last step completes the task": "শেষ ধাপে টিক দিলে কাজ শেষ হয়", "Lock BirdsVee on this device": "এই ডিভাইসে BirdsVee লক করুন", "Locks the app on this device. Your data stays on the device; Cloudflare Access protects the web address.": "এই ডিভাইসে অ্যাপ লক করে। ডেটা ডিভাইসেই থাকে; ওয়েব ঠিকানা Cloudflare Access দিয়ে সুরক্ষিত।", "Fingerprint / face isn't available in this browser, so BirdsVee uses your PIN.": "এই ব্রাউজারে ফিঙ্গারপ্রিন্ট / মুখ নেই, তাই BirdsVee পিন ব্যবহার করে।", "This browser can't store a PIN securely, so App Lock is unavailable here.": "এই ব্রাউজার নিরাপদে পিন রাখতে পারে না, তাই এখানে অ্যাপ লক নেই।", "Reset BirdsVee on this device.": "এই ডিভাইসে BirdsVee রিসেট করুন।", "This erases all tasks, notes, goals and plans stored here, and removes the lock. You can import a backup you exported earlier.": "এতে এখানকার সব কাজ, নোট, লক্ষ্য ও পরিকল্পনা মুছে যাবে এবং লক সরে যাবে। আগের ব্যাকআপ ইমপোর্ট করতে পারবেন।", "Type ERASE to confirm": "নিশ্চিত করতে ERASE লিখুন", "Start fresh": "নতুন করে শুরু", "Replace everything": "সব বদলে দিন", "Merge (keep newer copies)": "মিলিয়ে নিন (নতুনগুলো রাখুন)", "When importing": "ইমপোর্টের সময়", "Import pasted JSON": "পেস্ট করা JSON ইমপোর্ট", "Paste exported JSON here": "এক্সপোর্ট করা JSON এখানে পেস্ট করুন", "Copy or paste a backup as text": "ব্যাকআপ লেখা হিসেবে কপি বা পেস্ট", "Backup JSON": "ব্যাকআপ JSON", "Copies BirdsVee kept aside (before upgrades, or if saved data was ever damaged).": "BirdsVee যে কপিগুলো আলাদা রেখেছে (আপডেটের আগে, বা ডেটা নষ্ট হলে)।", "Last used": "শেষ ব্যবহার", "Add BirdsVee to your Home Screen": "হোম স্ক্রিনে BirdsVee যোগ করুন", "Shortcuts:": "শর্টকাট:", "This help": "এই সাহায্য", "Tip: type": "টিপ: লিখুন", "Tasks & Deen": "কাজ ও দ্বীন", "e.g. Office move": "যেমন: অফিস বদল", "e.g. Read 12 books": "যেমন: ১২টি বই পড়া", "e.g. Internet, House rent, Netflix": "যেমন: ইন্টারনেট, বাসা ভাড়া, Netflix", "bKash, card ending 1234, account no., reference…": "বিকাশ, কার্ডের শেষ ১২৩৪, অ্যাকাউন্ট নং, রেফারেন্স…", "Green accent": "সবুজ", "Blue accent": "নীল", "Purple accent": "বেগুনি", "Rose accent": "গোলাপি", "Orange accent": "কমলা", "Teal accent": "ফিরোজা", "yellow": "হলুদ", "blue": "নীল", "pink": "গোলাপি", "mint": "পুদিনা", "lilac": "বেগুনি", "peach": "পীচ", "Scroll and tap": "স্ক্রল করে ট্যাপ", "Calendar": "ক্যালেন্ডার", "Changes with the time of day. Now: Night.": "দিনের সময়ের সাথে বদলায়। এখন: রাত।", "Changes with the time of day. Now: Dawn.": "দিনের সময়ের সাথে বদলায়। এখন: ভোর।", "Changes with the time of day. Now: Morning.": "দিনের সময়ের সাথে বদলায়। এখন: সকাল।", "Changes with the time of day. Now: Afternoon.": "দিনের সময়ের সাথে বদলায়। এখন: দুপুর।", "Changes with the time of day. Now: Evening.": "দিনের সময়ের সাথে বদলায়। এখন: সন্ধ্যা।"};
   Object.assign(BN, BN10); // v10 phrases
   Object.assign(BN, BN11); // v11 phrases
-  Object.assign(BN, {"Morning brief": "সকালের ব্রিফ", "Open brief now": "এখনই ব্রিফ খুলুন", "📅 Daily reminder in Google Calendar": "📅 গুগল ক্যালেন্ডারে প্রতিদিনের রিমাইন্ডার", "Shows once a day, the first time you open Fikro after this time (Dhaka). The calendar reminder works even when Fikro is closed.": "প্রতিদিন এই সময়ের পরে প্রথমবার Fikro খুললে একবার দেখায় (ঢাকা সময়)। Fikro বন্ধ থাকলেও ক্যালেন্ডার রিমাইন্ডার কাজ করে।", "Add a step… (paste a list to add many)": "ধাপ যোগ… (লিস্ট পেস্ট করলে অনেকগুলো)", "Show steps": "ধাপ দেখান", "Hide steps": "ধাপ লুকান", "6:00 am": "সকাল ৬টা", "7:00 am": "সকাল ৭টা", "8:00 am": "সকাল ৮টা", "9:00 am": "সকাল ৯টা", "10:00 am": "সকাল ১০টা"}); // v14
-  Object.assign(BN, {"Help": "সাহায্য", "Help & guide": "সাহায্য ও গাইড", "How every part of Fikro works": "Fikro-র সব অংশ কীভাবে কাজ করে"}); // v12
-  const BN143 = {"Upcoming": "সামনে", "Plan": "প্ল্যান", "Quick add to today": "আজকের জন্য দ্রুত যোগ করুন", "Add task": "কাজ যোগ করুন", "Add": "যোগ করুন", "Sections": "সেকশন", "⭐ Top 3 focus": "⭐ আজকের সেরা ৩", "Top 3 focus": "আজকের সেরা ৩", "Overdue": "সময় পার হয়ে গেছে", "🌙 Shut down the day": "🌙 আজকের মতো শেষ", "Shut down the day": "আজকের মতো শেষ", "Review, roll over, pick tomorrow's top 3": "একবার দেখে নিন, বাকি কাজ কালকে নিন, কালকের সেরা ৩ ঠিক করুন", "Edit task:": "কাজ এডিট:", "Edit task": "কাজ এডিট করুন", "✓ Done": "✓ হয়ে গেছে", "Done": "হয়ে গেছে", "Drag to reorder": "টেনে সাজান", "Work": "অফিস", "Finance": "টাকাপয়সা", "Learning": "পড়াশোনা", "P2 High": "P2 গুরুত্বপূর্ণ", "P4 Low": "P4 কম জরুরি", "High priority": "বেশি জরুরি", "Low priority": "কম জরুরি", "Priority": "গুরুত্ব", "Someday": "পরে কোনো সময়", "Due this week": "এই সপ্তাহে দিতে হবে", "By priority": "গুরুত্ব অনুযায়ী", "Filter tasks (try “bills”, “overdue”, “#work”)": "কাজ ফিল্টার করুন", "Filter tasks": "কাজ ফিল্টার করুন", "Filter by priority": "গুরুত্ব দিয়ে ফিল্টার", "Filter by category": "ক্যাটাগরি দিয়ে ফিল্টার", "👉 Swipe right to complete, 👈 left to delete. Hold or drag ⋮⋮ to reorder. Tap a task to edit.": "👉 ডানে সোয়াইপ করলে শেষ, 👈 বামে করলে ডিলিট। ⋮⋮ ধরে টেনে সাজান। এডিট করতে কাজে ট্যাপ করুন।", "Got it": "ঠিক আছে", "Completed": "শেষ হয়েছে", "Archive completed": "শেষগুলো আর্কাইভ করুন", "Projects": "প্রজেক্ট", "Quarter": "তিন মাস", "Top 3 priorities": "সবচেয়ে জরুরি ৩টি", "Schedule": "শিডিউল", "Mood": "মন কেমন", "Paused": "থেমে আছে", "On hold": "আপাতত বন্ধ", "Linked tasks": "যুক্ত কাজ", "Filter notes": "নোট ফিল্টার করুন", "Filter notes (try “meeting”, “#label”, “photo”)": "নোট ফিল্টার করুন", "Jot a quick note… (first line becomes the title)": "দ্রুত কিছু লিখুন… (প্রথম লাইনটা শিরোনাম হবে)", "Save note": "নোট সেভ করুন", "Edit note": "নোট এডিট করুন", "Share note": "নোট শেয়ার করুন", "Archive note": "নোট আর্কাইভ করুন", "Add image": "ছবি যোগ করুন", "Empty page": "ফাঁকা পেজ", "Agenda, notes, actions": "আলোচনা, নোট, যা করতে হবে", "Or start from a template": "অথবা টেমপ্লেট দিয়ে শুরু করুন", "💳 Renewals & payments": "💳 বিল ও পেমেন্ট", "Renewals & payments": "বিল ও পেমেন্ট", "Mark paid": "পরিশোধ হয়েছে", "Paid": "পরিশোধ", "Due soon": "শিগগির দিতে হবে", "Repeat": "রিপিট", "Repeats": "রিপিট", "Renews automatically": "অটো রিনিউ হয়", "Category": "ক্যাটাগরি", "Weekly": "প্রতি সপ্তাহে", "Monthly": "প্রতি মাসে", "Quarterly": "প্রতি ৩ মাসে", "Yearly": "প্রতি বছর", "🏠 Rent": "🏠 বাসা ভাড়া", "💡 Utility bill": "💡 বিদ্যুৎ/গ্যাস/পানির বিল", "🏦 Loan / EMI": "🏦 লোন / কিস্তি", "Appearance": "দেখার ধরন", "Light": "লাইট", "Dark": "ডার্ক", "Fixed scene": "একটি ছবি", "Pick a fixed scene": "একটি ছবি বাছুন", "Background dim & blur": "ব্যাকগ্রাউন্ড ঝাপসা করুন", "Accent colour": "প্রধান রং", "Default": "সাধারণ", "Greeting name": "শুভেচ্ছায় আপনার নাম", "Greet with “Assalamu alaikum” at dawn": "ভোরে “আসসালামু আলাইকুম” দিয়ে শুরু", "Today layout": "আজ পেজের লেআউট", "Compact": "ছোট করে", "Detailed adds the quote, progress ring and weekly stats.": "বিস্তারিত দিলে উক্তি, অগ্রগতি আর সপ্তাহের হিসাব দেখাবে।", "Turn on App Lock": "অ্যাপ লক চালু করুন", "Lock now": "এখনই লক করুন", "Fikro is locked": "Fikro লক করা আছে", "Use fingerprint or face": "ফিঙ্গারপ্রিন্ট বা ফেস লক ব্যবহার করুন", "Unlock with fingerprint / face": "ফিঙ্গারপ্রিন্ট / ফেস দিয়ে আনলক", "Lock again after leaving the app": "অ্যাপ থেকে বের হলে আবার লক হবে", "Immediately": "সাথে সাথে", "Full screen, offline, one tap from your home screen.": "ফুল স্ক্রিন, ইন্টারনেট ছাড়াই, হোম স্ক্রিন থেকে এক ট্যাপে।", "Add to Home Screen": "হোম স্ক্রিনে যোগ করুন", "Allow notifications": "নোটিফিকেশন চালু করুন", "Show prayer times on Today (Dhaka)": "আজ পেজে নামাজের সময় দেখান (ঢাকা)", "Hijri date adjustment": "হিজরি তারিখ ঠিক করুন", "Storage": "স্টোরেজ", "Keep data persistent": "ডেটা যেন মুছে না যায়", "Recovery copies": "রিকভারি কপি", "Erase and reset": "সব মুছে রিসেট", "Saved on this device. Export a backup anytime.": "এই ডিভাইসেই সেভ থাকে। যেকোনো সময় ব্যাকআপ নিন।", "Save": "সেভ", "Save and close": "সেভ করে বন্ধ করুন", "Saved": "সেভ হয়েছে", "Back": "পেছনে", "Next": "পরের", "Edit…": "এডিট…", "Remind me": "মনে করিয়ে দিন", "Roll over to tomorrow": "কালকে নিয়ে যান", "Move all to today": "সব আজকে নিন", "Plan the week": "সপ্তাহের প্ল্যান করুন", "Open project": "প্রজেক্ট খুলুন", "day streak": "দিন টানা", "No matches": "কিছু পাওয়া যায়নি", "Good afternoon": "শুভ দুপুর", "Good night": "শুভ রাত", "Rise and shine": "চলুন, শুরু করি", "One clear step at a time": "এক এক করে, ধীরে ধীরে", "Steady wins the day": "ধীরে হলেও নিয়মিত", "Time to wind down": "এবার একটু বিশ্রাম", "Wrap up and reflect": "গুছিয়ে নিন, একটু ভাবুন", "Finish light, rest well": "হালকা কাজ সেরে বিশ্রাম নিন", "Undo": "আনডু", "Restored": "ফিরিয়ে আনা হয়েছে", "Auto": "অটো", "Auto (Misc)": "অটো (অন্যান্য)", "Filter": "ফিল্টার", "Filter items": "আইটেম ফিল্টার", "Pick a task for priority 1": "১ নম্বরের জন্য কাজ বাছুন", "Pick a task for priority 2": "২ নম্বরের জন্য কাজ বাছুন", "Pick a task for priority 3": "৩ নম্বরের জন্য কাজ বাছুন", "Priority 1": "১ নম্বর", "Priority 2": "২ নম্বর", "Priority 3": "৩ নম্বর", "Mark priority 1 done": "১ নম্বর শেষ", "Mark priority 2 done": "২ নম্বর শেষ", "Mark priority 3 done": "৩ নম্বর শেষ", "Scenic": "ছবি", "Hark": "Hark", "Calm sky gradient, no photos.": "শান্ত আকাশি রং, ছবি ছাড়া।", "Microphone blocked": "মাইক্রোফোনের অনুমতি নেই", "Lists": "লিস্ট", "New list": "নতুন লিস্ট", "List": "লিস্ট", "peach": "পিচ", "Look back": "পেছনে ফিরে দেখা", "Loose ends": "বাকি কাজ", "Which 3 tasks would make today a good day?": "কোন ৩টা কাজ করলে আজকের দিনটা ভালো যাবে?", "Pick Top 3": "সেরা ৩ বাছুন", "Do today": "আজই করি", "Close the day": "আজকের মতো শেষ", "Nothing done yet today. Finish this in 5 minutes to get going.": "আজ এখনো কিছু শেষ হয়নি। ৫ মিনিটে এটা সেরে শুরু করুন।", "A good point to pause and reset.": "একটু থেমে নতুন করে শুরু করার ভালো সময়।", "Move them to tomorrow and pick tomorrow’s Top 3?": "কালকে নিয়ে কালকের সেরা ৩ ঠিক করবেন?", "Nice, one done": "দারুণ, একটা শেষ", "Moved to today": "আজকে আনা হলো", "Calm sky gradient.": "শান্ত আকাশি রং।", "Same design over a photo of the time of day.": "একই ডিজাইন, পেছনে সময়ের সাথে মিলিয়ে ছবি।"};
+  Object.assign(BN, {"Morning brief": "সকালের ব্রিফ", "Open brief now": "এখনই ব্রিফ খুলুন", "📅 Daily reminder in Google Calendar": "📅 গুগল ক্যালেন্ডারে প্রতিদিনের রিমাইন্ডার", "Shows once a day, the first time you open BirdsVee after this time (Dhaka). The calendar reminder works even when BirdsVee is closed.": "প্রতিদিন এই সময়ের পরে প্রথমবার BirdsVee খুললে একবার দেখায় (ঢাকা সময়)। BirdsVee বন্ধ থাকলেও ক্যালেন্ডার রিমাইন্ডার কাজ করে।", "Add a step… (paste a list to add many)": "ধাপ যোগ… (লিস্ট পেস্ট করলে অনেকগুলো)", "Show steps": "ধাপ দেখান", "Hide steps": "ধাপ লুকান", "6:00 am": "সকাল ৬টা", "7:00 am": "সকাল ৭টা", "8:00 am": "সকাল ৮টা", "9:00 am": "সকাল ৯টা", "10:00 am": "সকাল ১০টা"}); // v14
+  Object.assign(BN, {"Help": "সাহায্য", "Help & guide": "সাহায্য ও গাইড", "How every part of BirdsVee works": "BirdsVee-র সব অংশ কীভাবে কাজ করে"}); // v12
+  const BN143 = {"Upcoming": "সামনে", "Plan": "প্ল্যান", "Quick add to today": "আজকের জন্য দ্রুত যোগ করুন", "Add task": "কাজ যোগ করুন", "Add": "যোগ করুন", "Sections": "সেকশন", "⭐ Top 3 focus": "⭐ আজকের সেরা ৩", "Top 3 focus": "আজকের সেরা ৩", "Overdue": "সময় পার হয়ে গেছে", "🌙 Shut down the day": "🌙 আজকের মতো শেষ", "Shut down the day": "আজকের মতো শেষ", "Review, roll over, pick tomorrow's top 3": "একবার দেখে নিন, বাকি কাজ কালকে নিন, কালকের সেরা ৩ ঠিক করুন", "Edit task:": "কাজ এডিট:", "Edit task": "কাজ এডিট করুন", "✓ Done": "✓ হয়ে গেছে", "Done": "হয়ে গেছে", "Drag to reorder": "টেনে সাজান", "Work": "অফিস", "Finance": "টাকাপয়সা", "Learning": "পড়াশোনা", "P2 High": "P2 গুরুত্বপূর্ণ", "P4 Low": "P4 কম জরুরি", "High priority": "বেশি জরুরি", "Low priority": "কম জরুরি", "Priority": "গুরুত্ব", "Someday": "পরে কোনো সময়", "Due this week": "এই সপ্তাহে দিতে হবে", "By priority": "গুরুত্ব অনুযায়ী", "Filter tasks (try “bills”, “overdue”, “#work”)": "কাজ ফিল্টার করুন", "Filter tasks": "কাজ ফিল্টার করুন", "Filter by priority": "গুরুত্ব দিয়ে ফিল্টার", "Filter by category": "ক্যাটাগরি দিয়ে ফিল্টার", "👉 Swipe right to complete, 👈 left to delete. Hold or drag ⋮⋮ to reorder. Tap a task to edit.": "👉 ডানে সোয়াইপ করলে শেষ, 👈 বামে করলে ডিলিট। ⋮⋮ ধরে টেনে সাজান। এডিট করতে কাজে ট্যাপ করুন।", "Got it": "ঠিক আছে", "Completed": "শেষ হয়েছে", "Archive completed": "শেষগুলো আর্কাইভ করুন", "Projects": "প্রজেক্ট", "Quarter": "তিন মাস", "Top 3 priorities": "সবচেয়ে জরুরি ৩টি", "Schedule": "শিডিউল", "Mood": "মন কেমন", "Paused": "থেমে আছে", "On hold": "আপাতত বন্ধ", "Linked tasks": "যুক্ত কাজ", "Filter notes": "নোট ফিল্টার করুন", "Filter notes (try “meeting”, “#label”, “photo”)": "নোট ফিল্টার করুন", "Jot a quick note… (first line becomes the title)": "দ্রুত কিছু লিখুন… (প্রথম লাইনটা শিরোনাম হবে)", "Save note": "নোট সেভ করুন", "Edit note": "নোট এডিট করুন", "Share note": "নোট শেয়ার করুন", "Archive note": "নোট আর্কাইভ করুন", "Add image": "ছবি যোগ করুন", "Empty page": "ফাঁকা পেজ", "Agenda, notes, actions": "আলোচনা, নোট, যা করতে হবে", "Or start from a template": "অথবা টেমপ্লেট দিয়ে শুরু করুন", "💳 Renewals & payments": "💳 বিল ও পেমেন্ট", "Renewals & payments": "বিল ও পেমেন্ট", "Mark paid": "পরিশোধ হয়েছে", "Paid": "পরিশোধ", "Due soon": "শিগগির দিতে হবে", "Repeat": "রিপিট", "Repeats": "রিপিট", "Renews automatically": "অটো রিনিউ হয়", "Category": "ক্যাটাগরি", "Weekly": "প্রতি সপ্তাহে", "Monthly": "প্রতি মাসে", "Quarterly": "প্রতি ৩ মাসে", "Yearly": "প্রতি বছর", "🏠 Rent": "🏠 বাসা ভাড়া", "💡 Utility bill": "💡 বিদ্যুৎ/গ্যাস/পানির বিল", "🏦 Loan / EMI": "🏦 লোন / কিস্তি", "Appearance": "দেখার ধরন", "Light": "লাইট", "Dark": "ডার্ক", "Fixed scene": "একটি ছবি", "Pick a fixed scene": "একটি ছবি বাছুন", "Background dim & blur": "ব্যাকগ্রাউন্ড ঝাপসা করুন", "Accent colour": "প্রধান রং", "Default": "সাধারণ", "Greeting name": "শুভেচ্ছায় আপনার নাম", "Greet with “Assalamu alaikum” at dawn": "ভোরে “আসসালামু আলাইকুম” দিয়ে শুরু", "Today layout": "আজ পেজের লেআউট", "Compact": "ছোট করে", "Detailed adds the quote, progress ring and weekly stats.": "বিস্তারিত দিলে উক্তি, অগ্রগতি আর সপ্তাহের হিসাব দেখাবে।", "Turn on App Lock": "অ্যাপ লক চালু করুন", "Lock now": "এখনই লক করুন", "BirdsVee is locked": "BirdsVee লক করা আছে", "Use fingerprint or face": "ফিঙ্গারপ্রিন্ট বা ফেস লক ব্যবহার করুন", "Unlock with fingerprint / face": "ফিঙ্গারপ্রিন্ট / ফেস দিয়ে আনলক", "Lock again after leaving the app": "অ্যাপ থেকে বের হলে আবার লক হবে", "Immediately": "সাথে সাথে", "Full screen, offline, one tap from your home screen.": "ফুল স্ক্রিন, ইন্টারনেট ছাড়াই, হোম স্ক্রিন থেকে এক ট্যাপে।", "Add to Home Screen": "হোম স্ক্রিনে যোগ করুন", "Allow notifications": "নোটিফিকেশন চালু করুন", "Show prayer times on Today (Dhaka)": "আজ পেজে নামাজের সময় দেখান (ঢাকা)", "Hijri date adjustment": "হিজরি তারিখ ঠিক করুন", "Storage": "স্টোরেজ", "Keep data persistent": "ডেটা যেন মুছে না যায়", "Recovery copies": "রিকভারি কপি", "Erase and reset": "সব মুছে রিসেট", "Saved on this device. Export a backup anytime.": "এই ডিভাইসেই সেভ থাকে। যেকোনো সময় ব্যাকআপ নিন।", "Save": "সেভ", "Save and close": "সেভ করে বন্ধ করুন", "Saved": "সেভ হয়েছে", "Back": "পেছনে", "Next": "পরের", "Edit…": "এডিট…", "Remind me": "মনে করিয়ে দিন", "Roll over to tomorrow": "কালকে নিয়ে যান", "Move all to today": "সব আজকে নিন", "Plan the week": "সপ্তাহের প্ল্যান করুন", "Open project": "প্রজেক্ট খুলুন", "day streak": "দিন টানা", "No matches": "কিছু পাওয়া যায়নি", "Good afternoon": "শুভ দুপুর", "Good night": "শুভ রাত", "Rise and shine": "চলুন, শুরু করি", "One clear step at a time": "এক এক করে, ধীরে ধীরে", "Steady wins the day": "ধীরে হলেও নিয়মিত", "Time to wind down": "এবার একটু বিশ্রাম", "Wrap up and reflect": "গুছিয়ে নিন, একটু ভাবুন", "Finish light, rest well": "হালকা কাজ সেরে বিশ্রাম নিন", "Undo": "আনডু", "Restored": "ফিরিয়ে আনা হয়েছে", "Auto": "অটো", "Auto (Misc)": "অটো (অন্যান্য)", "Filter": "ফিল্টার", "Filter items": "আইটেম ফিল্টার", "Pick a task for priority 1": "১ নম্বরের জন্য কাজ বাছুন", "Pick a task for priority 2": "২ নম্বরের জন্য কাজ বাছুন", "Pick a task for priority 3": "৩ নম্বরের জন্য কাজ বাছুন", "Priority 1": "১ নম্বর", "Priority 2": "২ নম্বর", "Priority 3": "৩ নম্বর", "Mark priority 1 done": "১ নম্বর শেষ", "Mark priority 2 done": "২ নম্বর শেষ", "Mark priority 3 done": "৩ নম্বর শেষ", "Scenic": "ছবি", "Hark": "Hark", "Calm sky gradient, no photos.": "শান্ত আকাশি রং, ছবি ছাড়া।", "Microphone blocked": "মাইক্রোফোনের অনুমতি নেই", "Lists": "লিস্ট", "New list": "নতুন লিস্ট", "List": "লিস্ট", "peach": "পিচ", "Look back": "পেছনে ফিরে দেখা", "Loose ends": "বাকি কাজ", "Which 3 tasks would make today a good day?": "কোন ৩টা কাজ করলে আজকের দিনটা ভালো যাবে?", "Pick Top 3": "সেরা ৩ বাছুন", "Do today": "আজই করি", "Close the day": "আজকের মতো শেষ", "Nothing done yet today. Finish this in 5 minutes to get going.": "আজ এখনো কিছু শেষ হয়নি। ৫ মিনিটে এটা সেরে শুরু করুন।", "A good point to pause and reset.": "একটু থেমে নতুন করে শুরু করার ভালো সময়।", "Move them to tomorrow and pick tomorrow’s Top 3?": "কালকে নিয়ে কালকের সেরা ৩ ঠিক করবেন?", "Nice, one done": "দারুণ, একটা শেষ", "Moved to today": "আজকে আনা হলো", "Calm sky gradient.": "শান্ত আকাশি রং।", "Same design over a photo of the time of day.": "একই ডিজাইন, পেছনে সময়ের সাথে মিলিয়ে ছবি।"};
   Object.assign(BN, BN143); // 14.3 Bangladesh Bangla
+  Object.assign(BN, { // 14.12 local-only reset (F09) and snapshot restore (F10)
+    "Reset BirdsVee on this device only.": "শুধু এই ডিভাইসে BirdsVee রিসেট করুন।",
+    "This erases all tasks, notes, goals and plans stored here, and removes the lock. Your cloud copy is not touched. Turn on Cloud sync in Settings to download it again, or import a backup.": "এতে এখানে রাখা সব কাজ, নোট, লক্ষ্য আর পরিকল্পনা মুছে যাবে, লকও উঠে যাবে। আপনার ক্লাউড কপিতে হাত দেওয়া হবে না। আবার নামাতে সেটিংসে ক্লাউড সিঙ্ক চালু করুন, অথবা একটি ব্যাকআপ ইমপোর্ট করুন।",
+    "Restore from a cloud snapshot": "ক্লাউড স্ন্যাপশট থেকে ফেরত আনুন", "Send anyway": "তবুও পাঠান", "Get the cloud copy back": "ক্লাউড কপি ফেরত আনুন", "Cloud snapshots": "ক্লাউড স্ন্যাপশট"
+  });
   const BN_WORDS = { Fajr: "ফজর", Sunrise: "সূর্যোদয়", Dhuhr: "জোহর", Asr: "আসর", Maghrib: "মাগরিব", Isha: "এশা", Dhaka: "ঢাকা",
     Jan: "জানু", Feb: "ফেব্রু", Mar: "মার্চ", Apr: "এপ্রি", May: "মে", Jun: "জুন", Jul: "জুলা", Aug: "আগ", Sep: "সেপ্টে", Sept: "সেপ্টে", Oct: "অক্টো", Nov: "নভে", Dec: "ডিসে",
     January: "জানুয়ারি", February: "ফেব্রুয়ারি", March: "মার্চ", April: "এপ্রিল", June: "জুন", July: "জুলাই", August: "আগস্ট", September: "সেপ্টেম্বর", October: "অক্টোবর", November: "নভেম্বর", December: "ডিসেম্বর",
@@ -4762,7 +4774,7 @@
     let out = BN[s];
     if (out == null) for (const [re, to] of BN_PATTERNS) { if (re.test(s)) { out = s.replace(re, to); break; } }
     if (out == null) out = bnWords(s);
-    if (!/[A-Za-z]/.test(out) || out !== s) out = /[A-Za-z]{2,}/.test(out.replace(/\b(?:P[1-4]|AM|PM|Fikro|PIN|JSON|ERASE|Ctrl|K|bKash|ics|json)\b/g, "")) ? out : bnDigits(out);
+    if (!/[A-Za-z]/.test(out) || out !== s) out = /[A-Za-z]{2,}/.test(out.replace(/\b(?:P[1-4]|AM|PM|BirdsVee|PIN|JSON|ERASE|Ctrl|K|bKash|ics|json)\b/g, "")) ? out : bnDigits(out);
     return lead + out + tail;
   }
   function bnText(s) {
@@ -4838,6 +4850,7 @@
     if (settings.lang === "bn") i18nStart(); else i18nStop();
     renderAll(); try { renderToday(); } catch (e) {}
     try { paintVer(); } catch (e) {}
+    try { deskSync(); } catch (e) {}
   }
   if (settings.lang === "bn") i18nStart();
 
@@ -5535,11 +5548,11 @@
   // so the sheet carries data-noi18n. Opens on the section for the screen you're on.
   const HELP = [
     { k: "start", icon: "M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z",
-      en: ["Getting started", "<p>Fikro keeps your tasks, notes, payments and shopping lists on this phone. It works without internet.</p><ul><li><b>Bottom bar:</b> Tasks, Notes, Reminders, Lists.</li><li><b>Round + button:</b> adds something on whatever screen you're on.</li><li><b>Magnifier:</b> searches everything at once.</li><li><b>Gear:</b> Settings, language (English · বাংলা), theme, backup and App Lock.</li></ul>"],
-      bn: ["শুরু করুন", "<p>Fikro আপনার কাজ, নোট, পেমেন্ট আর বাজারের লিস্ট এই ফোনেই রাখে। ইন্টারনেট ছাড়াও চলে।</p><ul><li><b>নিচের বার:</b> কাজ, নোট, রিমাইন্ডার, লিস্ট।</li><li><b>গোল + বাটন:</b> যে স্ক্রিনে আছেন সেখানেই নতুন কিছু যোগ করে।</li><li><b>ম্যাগনিফায়ার:</b> সবকিছু একসাথে খোঁজে।</li><li><b>গিয়ার:</b> সেটিংস, ভাষা (English · বাংলা), থিম, ব্যাকআপ আর অ্যাপ লক।</li></ul>"] },
+      en: ["Getting started", "<p>BirdsVee keeps your tasks, notes, payments and shopping lists on this phone. It works without internet.</p><ul><li><b>Bottom bar:</b> Tasks, Notes, Reminders, Lists.</li><li><b>Round + button:</b> adds something on whatever screen you're on.</li><li><b>Magnifier:</b> searches everything at once.</li><li><b>Gear:</b> Settings, language (English · বাংলা), theme, backup and App Lock.</li></ul>"],
+      bn: ["শুরু করুন", "<p>BirdsVee আপনার কাজ, নোট, পেমেন্ট আর বাজারের লিস্ট এই ফোনেই রাখে। ইন্টারনেট ছাড়াও চলে।</p><ul><li><b>নিচের বার:</b> কাজ, নোট, রিমাইন্ডার, লিস্ট।</li><li><b>গোল + বাটন:</b> যে স্ক্রিনে আছেন সেখানেই নতুন কিছু যোগ করে।</li><li><b>ম্যাগনিফায়ার:</b> সবকিছু একসাথে খোঁজে।</li><li><b>গিয়ার:</b> সেটিংস, ভাষা (English · বাংলা), থিম, ব্যাকআপ আর অ্যাপ লক।</li></ul>"] },
     { k: "tasks", icon: "M9 11l3 3 8-8M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9",
-      en: ["Tasks", "<p>Type the way you talk. Fikro picks out the date, time, category and priority.</p><p class='x-help__ex'>Call Abba tomorrow 5pm #family !</p><ul><li><b>When:</b> today, tomorrow, kal, porshu, friday, 15 tarikh, 20/10, in 3 days, next week</li><li><b>Time:</b> 5pm, 17:30, bikel 5ta, tonight</li><li><b>Repeat:</b> daily, every friday, monthly</li><li><b>Category:</b> #work #family #health #fin</li><li><b>Priority:</b> ! high, !! urgent, !!! urgent + Top 3</li><li><b>Project:</b> +ProjectName</li></ul><ul><li><b>Swipe right</b> to finish, <b>swipe left</b> to delete. Undo is in the bar that pops up.</li><li><b>Tap a task</b> to add steps, notes, a reminder or a repeat. Paste a list into <b>Add a step</b> to add many at once.</li><li><b>Steps in one line:</b> <span class='x-help__ex'>Office move: pack, label boxes, call the van</span></li><li>Tap the <b>2/5</b> chip on a task to tick its steps right there.</li><li><b>⭐ Top 3</b> keeps today's most important three on top.</li><li>Today, Upcoming, All and Plan sit at the top of Tasks.</li></ul>"],
-      bn: ["কাজ", "<p>যেভাবে বলেন সেভাবেই লিখুন। Fikro নিজেই তারিখ, সময়, বিভাগ আর অগ্রাধিকার বুঝে নেয়।</p><p class='x-help__ex'>আব্বাকে ফোন কাল বিকাল ৫টা #family !</p><ul><li><b>কবে:</b> আজ, কাল, পরশু, শুক্রবার, ১৫ তারিখ, 20/10, in 3 days, next week</li><li><b>সময়:</b> 5pm, 17:30, বিকাল ৫টা, tonight</li><li><b>পুনরাবৃত্তি:</b> daily, every friday, monthly</li><li><b>বিভাগ:</b> #work #family #health #fin</li><li><b>অগ্রাধিকার:</b> ! উচ্চ, !! জরুরি, !!! জরুরি + সেরা ৩</li><li><b>প্রজেক্ট:</b> +ProjectName</li></ul><ul><li><b>ডানে টানুন</b> শেষ করতে, <b>বামে টানুন</b> মুছতে। ভুল হলে নিচের বারে “ফেরান” চাপুন।</li><li><b>কাজে ট্যাপ করুন</b> ধাপ, নোট, রিমাইন্ডার বা পুনরাবৃত্তি যোগ করতে। <b>ধাপ যোগ</b> ঘরে লিস্ট পেস্ট করলে একসাথে অনেক ধাপ যোগ হয়।</li><li><b>এক লাইনে ধাপ:</b> <span class='x-help__ex'>অফিস বদল: প্যাকিং, বক্সে লেবেল, ভ্যান ডাকা</span></li><li>কাজের <b>২/৫</b> চিপে ট্যাপ করলে সেখানেই ধাপে টিক দেওয়া যায়।</li><li><b>⭐ সেরা ৩</b> আজকের সবচেয়ে জরুরি তিনটি কাজ উপরে রাখে।</li><li>কাজ বিভাগের উপরে আজ, আসন্ন, সব আর পরিকল্পনা।</li></ul>"] },
+      en: ["Tasks", "<p>Type the way you talk. BirdsVee picks out the date, time, category and priority.</p><p class='x-help__ex'>Call Abba tomorrow 5pm #family !</p><ul><li><b>When:</b> today, tomorrow, kal, porshu, friday, 15 tarikh, 20/10, in 3 days, next week</li><li><b>Time:</b> 5pm, 17:30, bikel 5ta, tonight</li><li><b>Repeat:</b> daily, every friday, monthly</li><li><b>Category:</b> #work #family #health #fin</li><li><b>Priority:</b> ! high, !! urgent, !!! urgent + Top 3</li><li><b>Project:</b> +ProjectName</li></ul><ul><li><b>Swipe right</b> to finish, <b>swipe left</b> to delete. Undo is in the bar that pops up.</li><li><b>Tap a task</b> to add steps, notes, a reminder or a repeat. Paste a list into <b>Add a step</b> to add many at once.</li><li><b>Steps in one line:</b> <span class='x-help__ex'>Office move: pack, label boxes, call the van</span></li><li>Tap the <b>2/5</b> chip on a task to tick its steps right there.</li><li><b>⭐ Top 3</b> keeps today's most important three on top.</li><li>Today, Upcoming, All and Plan sit at the top of Tasks.</li></ul>"],
+      bn: ["কাজ", "<p>যেভাবে বলেন সেভাবেই লিখুন। BirdsVee নিজেই তারিখ, সময়, বিভাগ আর অগ্রাধিকার বুঝে নেয়।</p><p class='x-help__ex'>আব্বাকে ফোন কাল বিকাল ৫টা #family !</p><ul><li><b>কবে:</b> আজ, কাল, পরশু, শুক্রবার, ১৫ তারিখ, 20/10, in 3 days, next week</li><li><b>সময়:</b> 5pm, 17:30, বিকাল ৫টা, tonight</li><li><b>পুনরাবৃত্তি:</b> daily, every friday, monthly</li><li><b>বিভাগ:</b> #work #family #health #fin</li><li><b>অগ্রাধিকার:</b> ! উচ্চ, !! জরুরি, !!! জরুরি + সেরা ৩</li><li><b>প্রজেক্ট:</b> +ProjectName</li></ul><ul><li><b>ডানে টানুন</b> শেষ করতে, <b>বামে টানুন</b> মুছতে। ভুল হলে নিচের বারে “ফেরান” চাপুন।</li><li><b>কাজে ট্যাপ করুন</b> ধাপ, নোট, রিমাইন্ডার বা পুনরাবৃত্তি যোগ করতে। <b>ধাপ যোগ</b> ঘরে লিস্ট পেস্ট করলে একসাথে অনেক ধাপ যোগ হয়।</li><li><b>এক লাইনে ধাপ:</b> <span class='x-help__ex'>অফিস বদল: প্যাকিং, বক্সে লেবেল, ভ্যান ডাকা</span></li><li>কাজের <b>২/৫</b> চিপে ট্যাপ করলে সেখানেই ধাপে টিক দেওয়া যায়।</li><li><b>⭐ সেরা ৩</b> আজকের সবচেয়ে জরুরি তিনটি কাজ উপরে রাখে।</li><li>কাজ বিভাগের উপরে আজ, আসন্ন, সব আর পরিকল্পনা।</li></ul>"] },
     { k: "plan", icon: "M4 6h16M4 12h16M4 18h10",
       en: ["Plan & goals", "<ul><li><b>Planner:</b> plan a day, week, month or year. Timed tasks fill the schedule on their own.</li><li><b>Goals:</b> set a target, track progress, link tasks to it.</li><li><b>Projects:</b> group tasks for one piece of work.</li><li><b>Shut down the day</b> (evening): roll unfinished tasks to tomorrow and pick tomorrow's Top 3.</li><li><b>Weekly review:</b> look back at wins and set next week's focus.</li></ul>"],
       bn: ["পরিকল্পনা ও লক্ষ্য", "<ul><li><b>প্ল্যানার:</b> দিন, সপ্তাহ, মাস বা বছরের পরিকল্পনা। সময় দেওয়া কাজ নিজেই শিডিউলতে বসে।</li><li><b>লক্ষ্য:</b> লক্ষ্যমাত্রা দিন, অগ্রগতি দেখুন, কাজ জুড়ে দিন।</li><li><b>প্রজেক্ট:</b> একটি কাজের সব ধাপ এক জায়গায়।</li><li><b>দিন শেষ করুন</b> (সন্ধ্যায়): বাকি কাজ কালকে সরান, কালকের সেরা ৩ বাছুন।</li><li><b>সাপ্তাহিক পর্যালোচনা:</b> সপ্তাহের অর্জন দেখুন, আগামী সপ্তাহের ফোকাস ঠিক করুন।</li></ul>"] },
@@ -5547,17 +5560,17 @@
       en: ["Notes", "<ul><li>The first line becomes the title.</li><li>Start a line with <b>- [ ]</b> to make a tick-box checklist.</li><li>Add or paste photos, pick a colour, add a #label, pin the important ones.</li><li>Templates: checklist, meeting, daily reflection.</li><li>Archived and deleted notes stay in Settings → Archive / Trash until you empty them.</li></ul>"],
       bn: ["নোট", "<ul><li>প্রথম লাইন শিরোনাম হয়।</li><li>লাইনের শুরুতে <b>- [ ]</b> দিলে টিক দেওয়ার চেকলিস্ট হয়।</li><li>ছবি যোগ বা পেস্ট করুন, রং বাছুন, #লেবেল দিন, জরুরিগুলো পিন করুন।</li><li>টেমপ্লেট: চেকলিস্ট, মিটিং, দৈনিক ভাবনা।</li><li>আর্কাইভ ও মুছে ফেলা নোট সেটিংস → আর্কাইভ / ট্র্যাশে থাকে, যতক্ষণ না খালি করেন।</li></ul>"] },
     { k: "reminders", icon: "M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0",
-      en: ["Reminders & payments", "<ul><li><b>+ New payment</b> for rent, internet, card bills, school fees. Set how it repeats and how many days before to remind you.</li><li>Tap <b>Mark paid</b> and the next due date moves forward by itself.</li><li>Tasks with a time show up here too, with their reminder.</li><li>Prayer times for Dhaka can show on Today (Settings).</li><li>Fikro alerts you while it's open. For a reminder when it's closed, use <b>Add to Google Calendar</b> on the task or payment.</li></ul>"],
-      bn: ["রিমাইন্ডার ও পেমেন্ট", "<ul><li><b>+ নতুন পেমেন্ট</b> দিয়ে বাসা ভাড়া, ইন্টারনেট, কার্ডের বিল, স্কুলের বেতন যোগ করুন। কত দিন পরপর আর কত দিন আগে মনে করাবে ঠিক করুন।</li><li><b>পরিশোধ</b> চাপলে পরের তারিখ নিজেই এগিয়ে যায়।</li><li>সময় দেওয়া কাজও রিমাইন্ডারসহ এখানে দেখায়।</li><li>ঢাকার নামাজের সময় আজ-এ দেখাতে পারেন (সেটিংস)।</li><li>Fikro খোলা থাকলে সতর্ক করে। বন্ধ থাকলেও মনে করাতে কাজ বা পেমেন্টে <b>গুগল ক্যালেন্ডারে যোগ</b> চাপুন।</li></ul>"] },
+      en: ["Reminders & payments", "<ul><li><b>+ New payment</b> for rent, internet, card bills, school fees. Set how it repeats and how many days before to remind you.</li><li>Tap <b>Mark paid</b> and the next due date moves forward by itself.</li><li>Tasks with a time show up here too, with their reminder.</li><li>Prayer times for Dhaka can show on Today (Settings).</li><li>BirdsVee alerts you while it's open. For a reminder when it's closed, use <b>Add to Google Calendar</b> on the task or payment.</li></ul>"],
+      bn: ["রিমাইন্ডার ও পেমেন্ট", "<ul><li><b>+ নতুন পেমেন্ট</b> দিয়ে বাসা ভাড়া, ইন্টারনেট, কার্ডের বিল, স্কুলের বেতন যোগ করুন। কত দিন পরপর আর কত দিন আগে মনে করাবে ঠিক করুন।</li><li><b>পরিশোধ</b> চাপলে পরের তারিখ নিজেই এগিয়ে যায়।</li><li>সময় দেওয়া কাজও রিমাইন্ডারসহ এখানে দেখায়।</li><li>ঢাকার নামাজের সময় আজ-এ দেখাতে পারেন (সেটিংস)।</li><li>BirdsVee খোলা থাকলে সতর্ক করে। বন্ধ থাকলেও মনে করাতে কাজ বা পেমেন্টে <b>গুগল ক্যালেন্ডারে যোগ</b> চাপুন।</li></ul>"] },
     { k: "lists", icon: "M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2",
-      en: ["Lists", "<p>Shopping and buying lists, with prices if you want them.</p><p class='x-help__ex'>Rice 5 kg @ 80<br>Eggs x12 ৳12<br>Milk</p><ul><li><b>@ 80</b> or <b>৳80</b> is the price for one; Fikro multiplies it by the quantity.</li><li>Any unit works: <b>5 kg</b>, <b>দেড় কেজি</b>, <b>2x500g</b>, <b>5 Nos.</b>, <b>৫টা</b>, <b>1/2 ltr</b>, <b>qty 2 cyl</b>.</li><li><b>80/kg</b> is a price per unit; <b>total 400</b> or <b>মোট ৪০০</b> is the whole line.</li><li>Paste several lines, or rows straight from Excel or a CSV (Item, Qty, UoM, Rate, Amount), to add them all.</li><li>Give a list a <b>budget</b> to see what's left, or when you go over.</li><li><b>Tick</b> an item when you buy it; it moves to Bought.</li><li><b>Share</b> sends the list to WhatsApp, Messenger, Telegram, SMS or email.</li></ul>"],
-      bn: ["লিস্ট", "<p>বাজার আর কেনাকাটার লিস্ট, চাইলে দামসহ।</p><p class='x-help__ex'>চাল ৫ কেজি @ ৮০<br>ডিম x12 ৳12<br>দুধ</p><ul><li><b>@ ৮০</b> বা <b>৳৮০</b> হলো একটির দাম; Fikro পরিমাণ দিয়ে গুণ করে নেয়।</li><li>যেকোনো একক চলে: <b>৫ কেজি</b>, <b>দেড় কেজি</b>, <b>২ হালি</b>, <b>৫টা</b>, <b>2x500g</b>, <b>5 Nos.</b>।</li><li><b>৮০/কেজি</b> হলো এককের দাম; <b>মোট ৪০০</b> হলো পুরো লাইনের দাম।</li><li>একসাথে অনেক লাইন, বা Excel/CSV-র সারি (আইটেম, পরিমাণ, একক, দর, মোট) পেস্ট করলে সব যোগ হয়।</li><li>লিস্টে <b>বাজেট</b> দিলে কত বাকি বা কত বেশি হলো দেখায়।</li><li>কেনা হলে <b>টিক</b> দিন; জিনিসটা “কেনা হয়েছে”-তে চলে যায়।</li><li><b>শেয়ার</b> দিয়ে হোয়াটসঅ্যাপ, মেসেঞ্জার, টেলিগ্রাম, এসএমএস বা ইমেইলে পাঠান।</li></ul>"] },
+      en: ["Lists", "<p>Shopping and buying lists, with prices if you want them.</p><p class='x-help__ex'>Rice 5 kg @ 80<br>Eggs x12 ৳12<br>Milk</p><ul><li><b>@ 80</b> or <b>৳80</b> is the price for one; BirdsVee multiplies it by the quantity.</li><li>Any unit works: <b>5 kg</b>, <b>দেড় কেজি</b>, <b>2x500g</b>, <b>5 Nos.</b>, <b>৫টা</b>, <b>1/2 ltr</b>, <b>qty 2 cyl</b>.</li><li><b>80/kg</b> is a price per unit; <b>total 400</b> or <b>মোট ৪০০</b> is the whole line.</li><li>Paste several lines, or rows straight from Excel or a CSV (Item, Qty, UoM, Rate, Amount), to add them all.</li><li>Give a list a <b>budget</b> to see what's left, or when you go over.</li><li><b>Tick</b> an item when you buy it; it moves to Bought.</li><li><b>Share</b> sends the list to WhatsApp, Messenger, Telegram, SMS or email.</li></ul>"],
+      bn: ["লিস্ট", "<p>বাজার আর কেনাকাটার লিস্ট, চাইলে দামসহ।</p><p class='x-help__ex'>চাল ৫ কেজি @ ৮০<br>ডিম x12 ৳12<br>দুধ</p><ul><li><b>@ ৮০</b> বা <b>৳৮০</b> হলো একটির দাম; BirdsVee পরিমাণ দিয়ে গুণ করে নেয়।</li><li>যেকোনো একক চলে: <b>৫ কেজি</b>, <b>দেড় কেজি</b>, <b>২ হালি</b>, <b>৫টা</b>, <b>2x500g</b>, <b>5 Nos.</b>।</li><li><b>৮০/কেজি</b> হলো এককের দাম; <b>মোট ৪০০</b> হলো পুরো লাইনের দাম।</li><li>একসাথে অনেক লাইন, বা Excel/CSV-র সারি (আইটেম, পরিমাণ, একক, দর, মোট) পেস্ট করলে সব যোগ হয়।</li><li>লিস্টে <b>বাজেট</b> দিলে কত বাকি বা কত বেশি হলো দেখায়।</li><li>কেনা হলে <b>টিক</b> দিন; জিনিসটা “কেনা হয়েছে”-তে চলে যায়।</li><li><b>শেয়ার</b> দিয়ে হোয়াটসঅ্যাপ, মেসেঞ্জার, টেলিগ্রাম, এসএমএস বা ইমেইলে পাঠান।</li></ul>"] },
     { k: "data", icon: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",
-      en: ["Backup & privacy", "<ul><li>Everything is stored only on this device. Nobody else can see it.</li><li><b>Settings → Backup → Export .json</b> saves a copy. Do it now and then, and before changing phones.</li><li><b>Import file</b> brings a backup back (replace, or merge and keep the newer copy).</li><li><b>App Lock</b> asks for a PIN or fingerprint when Fikro opens.</li></ul>"],
-      bn: ["ব্যাকআপ ও গোপনীয়তা", "<ul><li>সবকিছু শুধু এই ডিভাইসে থাকে। আর কেউ দেখতে পায় না।</li><li><b>সেটিংস → ব্যাকআপ → এক্সপোর্ট .json</b> একটি কপি রাখে। মাঝে মাঝে আর ফোন বদলানোর আগে অবশ্যই নিন।</li><li><b>ফাইল ইমপোর্ট</b> দিয়ে ব্যাকআপ ফেরত আনুন (সব বদলে, বা মিলিয়ে নতুনগুলো রেখে)।</li><li><b>অ্যাপ লক</b> চালু করলে Fikro খুলতে পিন বা ফিঙ্গারপ্রিন্ট লাগে।</li></ul>"] },
+      en: ["Backup & privacy", "<ul><li>Everything is stored only on this device. Nobody else can see it.</li><li><b>Settings → Backup → Export .json</b> saves a copy. Do it now and then, and before changing phones.</li><li><b>Import file</b> brings a backup back (replace, or merge and keep the newer copy).</li><li><b>App Lock</b> asks for a PIN or fingerprint when BirdsVee opens.</li></ul>"],
+      bn: ["ব্যাকআপ ও গোপনীয়তা", "<ul><li>সবকিছু শুধু এই ডিভাইসে থাকে। আর কেউ দেখতে পায় না।</li><li><b>সেটিংস → ব্যাকআপ → এক্সপোর্ট .json</b> একটি কপি রাখে। মাঝে মাঝে আর ফোন বদলানোর আগে অবশ্যই নিন।</li><li><b>ফাইল ইমপোর্ট</b> দিয়ে ব্যাকআপ ফেরত আনুন (সব বদলে, বা মিলিয়ে নতুনগুলো রেখে)।</li><li><b>অ্যাপ লক</b> চালু করলে BirdsVee খুলতে পিন বা ফিঙ্গারপ্রিন্ট লাগে।</li></ul>"] },
     { k: "install", icon: "M12 3v12M7 10l5 5 5-5M5 21h14",
-      en: ["Install & updates", "<ul><li>In Chrome, tap ⋮ → <b>Add to Home screen</b> (iPhone: Share → Add to Home Screen). Fikro then opens full screen.</li><li>It works offline once it has loaded one time.</li><li>New version not showing? Close Fikro fully and open it again.</li></ul>"],
-      bn: ["ইনস্টল ও আপডেট", "<ul><li>ক্রোমে ⋮ → <b>হোম স্ক্রিনে যোগ</b> চাপুন (আইফোনে: শেয়ার → Add to Home Screen)। তারপর Fikro পুরো স্ক্রিনে খোলে।</li><li>একবার লোড হলে ইন্টারনেট ছাড়াও চলে।</li><li>নতুন ভার্সন দেখাচ্ছে না? Fikro পুরো বন্ধ করে আবার খুলুন।</li></ul>"] },
+      en: ["Install & updates", "<ul><li>In Chrome, tap ⋮ → <b>Add to Home screen</b> (iPhone: Share → Add to Home Screen). BirdsVee then opens full screen.</li><li>It works offline once it has loaded one time.</li><li>New version not showing? Close BirdsVee fully and open it again.</li></ul>"],
+      bn: ["ইনস্টল ও আপডেট", "<ul><li>ক্রোমে ⋮ → <b>হোম স্ক্রিনে যোগ</b> চাপুন (আইফোনে: শেয়ার → Add to Home Screen)। তারপর BirdsVee পুরো স্ক্রিনে খোলে।</li><li>একবার লোড হলে ইন্টারনেট ছাড়াও চলে।</li><li>নতুন ভার্সন দেখাচ্ছে না? BirdsVee পুরো বন্ধ করে আবার খুলুন।</li></ul>"] },
   ];
   const HELP_FOR_TAB = { today: "tasks", upcoming: "tasks", tasks: "tasks", plan: "plan", notes: "notes", reminders: "reminders", lists: "lists" };
   function renderHelp(openKey) {
@@ -5586,10 +5599,10 @@
   $("helpList").addEventListener("toggle", (e) => { const d = e.target; if (d.open) $$("#helpList details[open]").forEach((x) => { if (x !== d) x.open = false; }); }, true);
 
   /* ================= v14 Morning brief ================= */
-  // Once a day, the first time Fikro is open after the brief time (Dhaka, default 8:00 am, until 2 pm), a sheet sums up
+  // Once a day, the first time BirdsVee is open after the brief time (Dhaka, default 8:00 am, until 2 pm), a sheet sums up
   // the day: Top 3, timed tasks, what else is due, overdue, payments due, open shopping lists, next prayer.
-  // If Fikro is running in the background at that minute and notifications are allowed, a notification goes out too.
-  // When Fikro is closed nothing can run, so Settings offers a repeating calendar reminder that opens the brief.
+  // If BirdsVee is running in the background at that minute and notifications are allowed, a notification goes out too.
+  // When BirdsVee is closed nothing can run, so Settings offers a repeating calendar reminder that opens the brief.
   const BRIEF_TIMES = ["off", "06:00", "07:00", "08:00", "09:00", "10:00"];
   if (BRIEF_TIMES.indexOf(settings.brief) < 0) settings.brief = "08:00";
   const BRIEF_UNTIL = "14:00";
@@ -5656,7 +5669,7 @@
     const hm = briefHM(), T = todayIso();
     if (hm < settings.brief || hm >= BRIEF_UNTIL) return;
     if (document.visibilityState !== "visible") {
-      // running in the background at brief time: one notification (tap opens Fikro, which then shows the brief)
+      // running in the background at brief time: one notification (tap opens BirdsVee, which then shows the brief)
       if (settings.briefNoted !== T && "Notification" in window && Notification.permission === "granted") {
         settings.briefNoted = T; saveSettings();
         const d = briefData(clock()), bn = settings.lang === "bn";
@@ -5674,15 +5687,15 @@
   }
   function briefIcs() {
     const s = briefCalStart(), e = new Date(s.getTime() + 10 * 60000), url = location.origin + "/?action=brief";
-    const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Fikro//Brief//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT",
+    const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//BirdsVee//Brief//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT",
       "UID:fikro-morning-brief@fikro", "DTSTAMP:" + utcStamp(new Date()), "DTSTART:" + utcStamp(s), "DTEND:" + utcStamp(e), "RRULE:FREQ=DAILY",
-      "SUMMARY:" + icsText("Fikro · Morning brief"), "DESCRIPTION:" + icsText("Open your day: " + url), "URL:" + url,
-      "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + icsText("Fikro · Morning brief"), "TRIGGER:PT0M", "END:VALARM", "END:VEVENT", "END:VCALENDAR"];
+      "SUMMARY:" + icsText("BirdsVee · Morning brief"), "DESCRIPTION:" + icsText("Open your day: " + url), "URL:" + url,
+      "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + icsText("BirdsVee · Morning brief"), "TRIGGER:PT0M", "END:VALARM", "END:VEVENT", "END:VCALENDAR"];
     return L.map(icsFold).join("\r\n") + "\r\n";
   }
   function briefGcalUrl() {
     const s = briefCalStart(), e = new Date(s.getTime() + 10 * 60000), url = location.origin + "/?action=brief";
-    return "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent("Fikro · Morning brief") + "&dates=" + utcStamp(s) + "/" + utcStamp(e) +
+    return "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent("BirdsVee · Morning brief") + "&dates=" + utcStamp(s) + "/" + utcStamp(e) +
       "&details=" + encodeURIComponent("Open your day: " + url) + "&ctz=" + APP_TZ + "&recur=" + encodeURIComponent("RRULE:FREQ=DAILY");
   }
   $("briefGo").onclick = () => closeOverlay($("briefSheet"), false);
@@ -5708,7 +5721,7 @@
   $("sBriefOpen").onclick = () => openBrief();
   $("sBriefCal").onclick = () => {
     const blob = new Blob([briefIcs()], { type: "text/calendar;charset=utf-8" });
-    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "fikro-morning-brief.ics";
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "birdsvee-morning-brief.ics";
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     toast(settings.lang === "bn" ? "ক্যালেন্ডার ফাইল ডাউনলোড হয়েছে। খুললেই প্রতিদিনের রিমাইন্ডার যোগ হবে।" : "Calendar file downloaded. Open it to add the daily reminder.");
   };
@@ -5719,13 +5732,13 @@
     if (new URLSearchParams(location.search).get("action") === "brief" && $("lockScreen").hidden) openBrief(); else maybeBrief();
   }, 900);
   HELP.splice(2, 0, { k: "brief", icon: "M12 4V2M12 22v-2M4.9 4.9 3.5 3.5M20.5 20.5l-1.4-1.4M4 12H2M22 12h-2M4.9 19.1l-1.4 1.4M20.5 3.5l-1.4 1.4M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10z",
-    en: ["Morning brief", "<p>Once a day, the first time you open Fikro after your brief time, you get a short summary of the day: Top 3, timed tasks, what else is due, overdue tasks, payments and shopping lists.</p><ul><li><b>Change the time or turn it off:</b> Settings → Tasks &amp; Deen → Morning brief.</li><li><b>Open it any time:</b> the ☀ button on Today, or press <b>B</b>.</li><li><b>Reminder when Fikro is closed:</b> Settings → Add daily reminder to calendar. Its alert opens the brief.</li><li>Tap a task in the brief to edit it. <b>Move all to today</b> brings overdue tasks forward.</li></ul>"],
-    bn: ["সকালের ব্রিফ", "<p>প্রতিদিন ব্রিফের সময়ের পরে প্রথমবার Fikro খুললে দিনের ছোট সারাংশ পাবেন: সেরা ৩, সময় দেওয়া কাজ, আজ আর যা আছে, বাকি পড়া কাজ, পেমেন্ট আর বাজারের লিস্ট।</p><ul><li><b>সময় বদলাতে বা বন্ধ করতে:</b> সেটিংস → কাজ ও দ্বীন → সকালের ব্রিফ।</li><li><b>যেকোনো সময় খুলুন:</b> আজ স্ক্রিনের ☀ বাটন, বা <b>B</b> চাপুন।</li><li><b>Fikro বন্ধ থাকলেও মনে করাতে:</b> সেটিংস → ক্যালেন্ডারে প্রতিদিনের রিমাইন্ডার যোগ করুন। অ্যালার্টয় ট্যাপ করলে ব্রিফ খুলবে।</li><li>ব্রিফে কোনো কাজে ট্যাপ করলে এডিট করা যায়। <b>সব আজকে আনুন</b> বাকি কাজগুলো আজকে নিয়ে আসে।</li></ul>"] });
+    en: ["Morning brief", "<p>Once a day, the first time you open BirdsVee after your brief time, you get a short summary of the day: Top 3, timed tasks, what else is due, overdue tasks, payments and shopping lists.</p><ul><li><b>Change the time or turn it off:</b> Settings → Tasks &amp; Deen → Morning brief.</li><li><b>Open it any time:</b> the ☀ button on Today, or press <b>B</b>.</li><li><b>Reminder when BirdsVee is closed:</b> Settings → Add daily reminder to calendar. Its alert opens the brief.</li><li>Tap a task in the brief to edit it. <b>Move all to today</b> brings overdue tasks forward.</li></ul>"],
+    bn: ["সকালের ব্রিফ", "<p>প্রতিদিন ব্রিফের সময়ের পরে প্রথমবার BirdsVee খুললে দিনের ছোট সারাংশ পাবেন: সেরা ৩, সময় দেওয়া কাজ, আজ আর যা আছে, বাকি পড়া কাজ, পেমেন্ট আর বাজারের লিস্ট।</p><ul><li><b>সময় বদলাতে বা বন্ধ করতে:</b> সেটিংস → কাজ ও দ্বীন → সকালের ব্রিফ।</li><li><b>যেকোনো সময় খুলুন:</b> আজ স্ক্রিনের ☀ বাটন, বা <b>B</b> চাপুন।</li><li><b>BirdsVee বন্ধ থাকলেও মনে করাতে:</b> সেটিংস → ক্যালেন্ডারে প্রতিদিনের রিমাইন্ডার যোগ করুন। অ্যালার্টয় ট্যাপ করলে ব্রিফ খুলবে।</li><li>ব্রিফে কোনো কাজে ট্যাপ করলে এডিট করা যায়। <b>সব আজকে আনুন</b> বাকি কাজগুলো আজকে নিয়ে আসে।</li></ul>"] });
 
   // one source of truth: the version number below fills every .js-ver / .js-verfull in the UI
-  const APP_VERSION = "14.11", APP_BUILT = "2026-11-02";
+  const APP_VERSION = "14.12", APP_BUILT = "2026-11-02";
   $$(".js-ver").forEach((e) => { e.textContent = "v" + APP_VERSION; });
-  const paintVer = () => $$(".js-verfull").forEach((e) => { const bn = settings.lang === "bn"; e.textContent = bn ? "Fikro ভার্সন " + bnDigits(APP_VERSION) + " · আপডেট " + bnDigits(APP_BUILT) : "Fikro version " + APP_VERSION + " · updated " + new Date(APP_BUILT + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }); });
+  const paintVer = () => $$(".js-verfull").forEach((e) => { const bn = settings.lang === "bn"; e.textContent = bn ? "BirdsVee ভার্সন " + bnDigits(APP_VERSION) + " · আপডেট " + bnDigits(APP_BUILT) : "BirdsVee version " + APP_VERSION + " · updated " + new Date(APP_BUILT + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }); });
   paintVer();
   function doneGroups() {
     const T = todayIso(), Y = addDays(T, -1), W = addDays(T, -6), g = { today: [], yesterday: [], week: [], older: [] };
@@ -5760,8 +5773,102 @@
     if (b.hasAttribute("data-undo")) setDone(t, false); else state.tasks = state.tasks.filter((x) => x !== t);
     save(); renderAll(); renderDone();
   });
+  /* ================= v14.12 Desktop shell (>= 1024px): sidebar + right overview panel =================
+     The sidebar only forwards clicks to the existing tab bar / sub-view buttons / FAB, so behaviour lives in one place.
+     Both asides are display:none below 1024px (the right panel below 1280px) and are not rendered then. */
+  const deskState = { mo: "" }; // month shown in the calendar (YYYY-MM), "" = current
+  const deskWide = () => { const m = mq("(min-width: 1280px)"); return !!(m && m.matches); };
+  const deskOn = () => { const m = mq("(min-width: 1024px)"); return !!(m && m.matches); };
+  function deskNewLabel() {
+    return tab === "notes" ? "New note" : tab === "reminders" ? "New payment" : tab === "lists" ? (settings.listOpen ? "Add item" : "New list") : tab === "plan" && settings.planSeg === "goals" ? "New goal" : tab === "plan" && settings.planSeg === "projects" ? "New project" : "New task";
+  }
+  function deskSync() {
+    const side = $("deskSide"); if (!side) return;
+    $$(".x-side__it[data-d]", side).forEach((b) => { if (b.dataset.d === tab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+    const nl = deskNewLabel(), nt = $("deskNewT"); if (nt && (nt.dataset.l !== nl || (settings.lang !== "bn" && nt.textContent !== nl))) { nt.dataset.l = nl; nt.textContent = nl; }
+    $$(".x-side__n", side).forEach((i) => {
+      const s = $(i.dataset.for === "late" ? "lateBadge" : "billBadge"), n = s ? s.getAttribute("data-n") || "0" : "0";
+      if (i.getAttribute("data-n") !== n) i.setAttribute("data-n", n);
+      const tx = +n > 0 ? (settings.lang === "bn" ? bnDigits(String(n)) : String(n)) : "";
+      if (i.textContent !== tx) i.textContent = tx;
+    });
+    deskRail();
+  }
+  function deskRail() {
+    const el = $("deskRail"); if (!el || !deskWide()) return;
+    const T = todayIso(), now = clock(), bn = settings.lang === "bn", num = (n) => (bn ? bnDigits(String(n)) : String(n));
+    const mo = /^\d{4}-\d\d$/.test(deskState.mo) ? deskState.mo : T.slice(0, 7);
+    const y = +mo.slice(0, 4), m = +mo.slice(5) - 1, first = new Date(y, m, 1), len = new Date(y, m + 1, 0).getDate();
+    const dots = {};
+    state.tasks.forEach((t) => { if (!t.done && t.due && t.due.slice(0, 7) === mo) dots[t.due] = 1; });
+    state.bills.forEach((b) => { if (!b.paid && b.due && b.due.slice(0, 7) === mo) dots[b.due] = 1; });
+    let cal = '<div class="x-cal__h"><button type="button" class="x-cal__nav" data-mo="-1" aria-label="Previous month"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"></path></svg></button><b>' + esc(first.toLocaleDateString(DLOC(), { month: "long", year: "numeric" })) + '</b><button type="button" class="x-cal__nav" data-mo="1" aria-label="Next month"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6"></path></svg></button></div><div class="x-cal__g" role="grid">';
+    for (let i = 0; i < 7; i++) cal += '<span class="x-cal__w" aria-hidden="true">' + esc(new Date(2023, 0, 1 + i).toLocaleDateString(DLOC(), { weekday: "narrow" })) + "</span>";
+    for (let i = 0; i < first.getDay(); i++) cal += "<span></span>";
+    for (let d = 1; d <= len; d++) {
+      const di = mo + "-" + pad(d);
+      cal += '<span class="x-cal__d' + (di === T ? " is-today" : "") + (dots[di] ? " has-dot" : "") + '" role="gridcell"' + (di === T ? ' aria-current="date"' : "") + ">" + num(d) + "</span>";
+    }
+    cal += "</div>";
+    const over = state.tasks.filter((t) => !t.done && t.due && t.due < T).length;
+    const td = state.tasks.filter((t) => !t.done && t.due === T).sort((a, b) => (a.time || "99").localeCompare(b.time || "99") || a.order - b.order);
+    let ag = '<h2 class="x-rail__h">Today</h2>';
+    if (over) ag += '<button type="button" class="x-rail__row x-rail__row--late" data-go="today"><span>Overdue</span><b>' + num(over) + "</b></button>";
+    if (!td.length && !over) ag += '<p class="x-rail__empty">Nothing scheduled today</p>';
+    ag += td.slice(0, 6).map((t) => '<button type="button" class="x-rail__row" data-open="' + esc(t.id) + '"><span class="x-task__title">' + esc(t.title) + "</span>" + (t.time ? "<small>" + esc(fmtTime(t.time)) + "</small>" : "") + "</button>").join("");
+    if (td.length > 6) ag += '<button type="button" class="x-rail__more" data-go="today">See all</button>';
+    let pr = "";
+    if (settings.prayer) { const np = nextPrayer(now); pr = '<div class="x-rail__pray"><span class="x-deen__ic" aria-hidden="true"><svg viewBox="0 0 24 24" class="x-ic" aria-hidden="true" focusable="false" data-ic="pray"><path d="' + ICON_PATHS.pray + '"></path></svg></span><b>Next: ' + np.name + " " + esc(fmtTime(np.time)) + (np.tomorrow ? " (tomorrow)" : "") + "</b></div>"; }
+    const bills = state.bills.filter((b) => { const s = billStatus(b, T); return s === "overdue" || s === "soon"; }).sort((a, b) => a.due.localeCompare(b.due)).slice(0, 4);
+    const bl = bills.length ? '<h2 class="x-rail__h">Payments due</h2>' + bills.map((b) => '<button type="button" class="x-rail__row" data-bill="' + esc(b.id) + '"><span class="x-task__title">' + esc(b.name) + "</span><small>" + esc(relDays(b.due, T)) + "</small></button>").join("") : "";
+    const html = '<section class="x-rail__c" aria-label="Calendar">' + cal + '</section><section class="x-rail__c">' + ag + "</section>" + (pr ? '<section class="x-rail__c">' + pr + "</section>" : "") + (bl ? '<section class="x-rail__c">' + bl + "</section>" : "");
+    if (el._html === html && !(settings.lang === "bn" && !el._bn)) return;
+    el._html = html; el._bn = settings.lang === "bn"; el.innerHTML = html;
+  }
+  (function () {
+    const side = $("deskSide"), rail = $("deskRail"); if (!side || !rail) return;
+    // Forward to the controls the app already has (hidden ones still accept click()).
+    side.addEventListener("click", (e) => {
+      const b = e.target.closest(".x-side__it[data-d], #deskNew"); if (!b) return;
+      if (b.id === "deskNew") { $("fab").click(); return; }
+      const d = b.dataset.d, c = SUBS.indexOf(d) > -1 ? $("subNav").querySelector('[data-sub="' + d + '"]') : document.querySelector('.x-nav [data-sec="' + d + '"]');
+      if (c) c.click();
+    });
+    rail.addEventListener("click", (e) => {
+      const n = e.target.closest("[data-mo]"), o = e.target.closest("[data-open]"), bl = e.target.closest("[data-bill]"), g = e.target.closest("[data-go]");
+      if (n) {
+        const cur = /^\d{4}-\d\d$/.test(deskState.mo) ? deskState.mo : todayIso().slice(0, 7), d = new Date(+cur.slice(0, 4), +cur.slice(5) - 1 + +n.dataset.mo, 1);
+        deskState.mo = d.getFullYear() + "-" + pad(d.getMonth() + 1); deskRail();
+        const nb = rail.querySelector('[data-mo="' + n.dataset.mo + '"]'); if (nb) nb.focus();
+      } else if (o) { const t = findTask(o.dataset.open); if (t) openTaskSheet(t); }
+      else if (bl) { const b = findBill(bl.dataset.bill); if (b) openBillSheet(b); }
+      else if (g) showTab(g.dataset.go);
+    });
+    // Sheets make #app inert; do the same for the shell so focus stays inside the open dialog.
+    const app = $("app");
+    new MutationObserver(() => {
+      const on = app.hasAttribute("inert");
+      [side, rail].forEach((x) => { if (on) { x.setAttribute("inert", ""); x.setAttribute("aria-hidden", "true"); } else { x.removeAttribute("inert"); x.removeAttribute("aria-hidden"); } });
+      if (!on) deskSync();
+    }).observe(app, { attributes: true, attributeFilter: ["inert"] });
+    ["lateBadge", "billBadge"].forEach((id) => { if ($(id)) new MutationObserver(deskSync).observe($(id), { attributes: true, attributeFilter: ["data-n"] }); });
+    // Data changes come from interaction: refresh shortly after, plus a slow tick for the clock.
+    let dt = 0;
+    const later = () => { if (dt || !deskOn()) return; dt = setTimeout(() => { dt = 0; try { deskSync(); } catch (er) {} }, 450); };
+    ["click", "keyup", "change"].forEach((ev) => document.addEventListener(ev, later, true));
+    setInterval(() => { if (deskOn() && !document.hidden) try { deskSync(); } catch (er) {} }, 60000);
+    const wm = mq("(min-width: 1280px)"); if (wm && wm.addEventListener) wm.addEventListener("change", () => deskSync());
+    // Bangla for the labels added here (only fills gaps; existing phrases win).
+    const add = { "New task": "নতুন কাজ", "New note": "নতুন নোট", "New payment": "নতুন পেমেন্ট", "New goal": "নতুন লক্ষ্য", "New project": "নতুন প্রকল্প", "New list": "নতুন লিস্ট", "Add item": "আইটেম যোগ করুন",
+      "Main navigation": "প্রধান নেভিগেশন", "Sections": "বিভাগ", "Overview": "সারসংক্ষেপ", "Calendar": "ক্যালেন্ডার", "Previous month": "আগের মাস", "Next month": "পরের মাস", "Payments due": "বকেয়া পেমেন্ট",
+      "Nothing scheduled today": "আজ কিছু নির্ধারিত নেই", "See all": "সব দেখুন", "Overdue": "মেয়াদোত্তীর্ণ", "Lists": "লিস্ট", "Reminders": "রিমাইন্ডার", "Notes": "নোট", "Search": "খুঁজুন", "Settings": "সেটিংস" };
+    Object.keys(add).forEach((k) => { if (BN[k] == null) BN[k] = add[k]; });
+    if (settings.lang === "bn") i18nApply(document.body);
+    deskSync();
+  })();
+
   /* ================= v14.11 Cloud sync (Cloudflare D1 via /api/sync, behind Cloudflare Access) =================
-     Offline first: Fikro always saves on the device. When this copy of Fikro is served by its own server
+     Offline first: BirdsVee always saves on the device. When this copy of BirdsVee is served by its own server
      (the /api/sync endpoint), every change is also sent to the cloud a couple of seconds after saving, and
      the latest copy is pulled on open, on return to the app, when back online and every few minutes.
      Merge: every item (task, note, goal, project, payment, list, archive/trash entry, plan, log count, prefs)
@@ -5773,8 +5880,9 @@
   syncApi = (() => {
     const L = (e, b) => (settings.lang === "bn" ? b : e);
     const fnv = (s) => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(16).padStart(8, "0"); };
-    const blank = () => ({ dev: "d" + Math.random().toString(36).slice(2, 10), enabled: true, base: 0, map: {}, scanned: false, dirty: false, skew: 0, last: 0, lastErr: "", fresh: false });
+    const blank = () => ({ dev: "d" + Math.random().toString(36).slice(2, 10), enabled: true, base: 0, map: {}, scanned: false, dirty: false, skew: 0, last: 0, lastErr: "", fresh: false, allowBulk: false });
     let meta, busy = false, again = false, timer = 0, status = "idle", unavailable = false, lastPull = 0, applying = false;
+    let epoch = 0, blocked = null, snapBusy = false; // epoch: bumped by a local reset so a sync already in flight can't write the old side table back
     const loadMeta = () => { try { const m = JSON.parse(store.get(SYNC_KEY) || "null"); meta = m && m.map ? Object.assign(blank(), m) : meta || blank(); } catch (e) { meta = meta || blank(); } return meta; };
     const saveMeta = () => { store.set(SYNC_KEY, JSON.stringify(meta)); };
     loadMeta();
@@ -5869,14 +5977,26 @@
       return { changed: true, push };
     }
     const pending = () => overlays.some((o) => o.id !== "settings"); // don't change data under an open editor
-    async function call(method, body) {
-      const r = await fetch(SYNC_URL, { method, credentials: "same-origin", redirect: "manual", cache: "no-store", headers: body ? { "content-type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
+    async function call(method, body, url) {
+      const r = await fetch(url || SYNC_URL, { method, credentials: "same-origin", redirect: "manual", cache: "no-store", headers: body ? { "content-type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
       if (r.type === "opaqueredirect" || r.status === 401 || r.status === 403 || (r.status >= 300 && r.status < 400)) { const e = new Error("signin"); e.code = "signin"; throw e; }
       if (r.status === 404 || r.status === 405) { const e = new Error("unavailable"); e.code = "unavailable"; throw e; }
       if (!/json/.test(r.headers.get("content-type") || "")) { const e = new Error("signin"); e.code = "signin"; throw e; }
       const j = await r.json().catch(() => ({}));
       return { status: r.status, j };
     }
+    // Safety net (F09): a push that would delete all, or nearly all, of the cloud's live items is held back.
+    // Counts real items only (not tags and prefs, which are always there, nor untouched built-in sample items).
+    // An explicit restore or "Send anyway" sets allowBulk.
+    function wouldWipe(rmap) {
+      let live = 0, kill = 0;
+      Object.keys(rmap || {}).forEach((k) => {
+        const r = rmap[k]; if (!r || r.del || r.s || /^(tags|prefs)\|/.test(k)) return;
+        live++; const l = meta.map[k]; if (l && l.del && wins(l, r)) kill++;
+      });
+      return kill >= 5 && kill >= 0.9 * live ? { kill, live } : null;
+    }
+    const halt = (code) => { const e = new Error(code); e.code = code; return e; };
     async function run(why) {
       loadMeta();
       if (!meta.enabled || unavailable || !/^https?:$/.test(location.protocol)) return paint();
@@ -5884,11 +6004,13 @@
       if (busy) { again = true; return; }
       if (pending()) { schedule(4000); return; }
       busy = true; status = "busy"; paint();
+      const ep = epoch;
       try {
         if (saveT) flushSave();
         scan();
         for (let tries = 0; tries < 4; tries++) {
           const t1 = Date.now(), g = await call("GET");
+          if (ep !== epoch) throw halt("reset"); // this device was reset meanwhile: drop this round
           if (g.status !== 200) throw new Error("server " + g.status);
           if (g.j.serverTime) meta.skew = Math.round(g.j.serverTime - (t1 + Date.now()) / 2);
           lastPull = Date.now();
@@ -5903,16 +6025,20 @@
           if (!push) break;
           if (saveT) flushSave();
           scan();
+          if (!meta.allowBulk && g.j.doc) { blocked = wouldWipe(g.j.doc.meta); if (blocked) throw halt("blocked"); }
           const p = await call("PUT", { baseVersion: meta.base, device: meta.dev, doc: buildDoc() });
+          if (ep !== epoch) throw halt("reset");
           if (p.status === 409) continue; // someone else saved first: pull again and merge
           if (p.status === 413) throw new Error(L("Too much data for one cloud copy", "ক্লাউডে রাখার জন্য ডেটা বেশি বড়"));
           if (p.status !== 200 || !p.j.ok) throw new Error("server " + p.status);
-          meta.base = p.j.version; meta.dirty = false; saveMeta();
+          meta.base = p.j.version; meta.dirty = false; meta.allowBulk = false; saveMeta();
           break;
         }
-        meta.last = Date.now(); meta.lastErr = ""; saveMeta(); status = meta.dirty ? "pending" : "ok";
+        blocked = null; meta.last = Date.now(); meta.lastErr = ""; saveMeta(); status = meta.dirty ? "pending" : "ok";
       } catch (e) {
-        if (e.code === "unavailable") { unavailable = true; status = "unavailable"; }
+        if (e.code === "reset") { /* localReset() already set the status */ }
+        else if (e.code === "blocked") status = "blocked"; // nothing sent; the device and the cloud keep their data
+        else if (e.code === "unavailable") { unavailable = true; status = "unavailable"; }
         else if (e.code === "signin") status = "signin";
         else if (!navigator.onLine) status = "offline";
         else { status = "error"; loadMeta(); meta.lastErr = String(e.message || e).slice(0, 120); saveMeta(); }
@@ -5925,12 +6051,14 @@
     function onSaved() { if (applying || !meta.enabled || unavailable) return; clearTimeout(timer); timer = setTimeout(() => { if (scan()) run("save"); else paint(); }, 2000); }
     const ago = (ms) => { const s = Math.max(0, Math.round((Date.now() - ms) / 1000)); if (s < 60) return L("just now", "এইমাত্র"); const m = Math.round(s / 60); if (m < 60) return L(m + " min ago", bnDigits(String(m)) + " মিনিট আগে"); const h = Math.round(m / 60); if (h < 48) return L(h + " h ago", bnDigits(String(h)) + " ঘণ্টা আগে"); return new Date(ms).toLocaleDateString("en-GB", { day: "numeric", month: "short" }); };
     function text() {
-      if (!/^https?:$/.test(location.protocol)) return L("Cloud sync works when Fikro is opened from its website.", "ওয়েবসাইট থেকে Fikro খুললে ক্লাউড সিঙ্ক চলে।");
+      if (!/^https?:$/.test(location.protocol)) return L("Cloud sync works when BirdsVee is opened from its website.", "ওয়েবসাইট থেকে BirdsVee খুললে ক্লাউড সিঙ্ক চলে।");
       if (!meta.enabled) return L("Off on this device. Changes stay here only.", "এই ডিভাইসে বন্ধ। পরিবর্তন শুধু এখানে থাকে।");
       if (status === "unavailable") return L("Cloud sync isn't available on this address.", "এই ঠিকানায় ক্লাউড সিঙ্ক নেই।");
       if (status === "busy") return L("Syncing…", "সিঙ্ক হচ্ছে…");
       if (status === "offline") return L("Offline. Changes are saved here and will sync when you're back online.", "অফলাইন। পরিবর্তন এখানে সেভ আছে, অনলাইনে ফিরলে সিঙ্ক হবে।");
-      if (status === "signin") return L("Sign-in needed. Reload Fikro to sign in again; your changes are safe here.", "আবার সাইন-ইন দরকার। Fikro রিলোড করুন; পরিবর্তন এখানে নিরাপদ।");
+      if (status === "signin") return L("Sign-in needed. Reload BirdsVee to sign in again; your changes are safe here.", "আবার সাইন-ইন দরকার। BirdsVee রিলোড করুন; পরিবর্তন এখানে নিরাপদ।");
+      if (status === "blocked" && blocked) return L("This device would remove almost everything from the cloud (" + blocked.kill + " of " + blocked.live + " items), so it was not sent. Nothing changed in the cloud or on your other devices. If you meant it, tap “Send anyway”. If not, tap “Get the cloud copy back”.",
+        "এই ডিভাইস ক্লাউড থেকে প্রায় সবকিছু মুছে দিত (" + bnDigits(blocked.live + "টির মধ্যে " + blocked.kill) + "টি), তাই পাঠানো হয়নি। ক্লাউডে বা অন্য ডিভাইসে কিছুই বদলায়নি। ইচ্ছা করে মুছে থাকলে “তবুও পাঠান” চাপুন। না হলে “ক্লাউড কপি ফেরত আনুন” চাপুন।");
       if (status === "error") return L("Couldn't sync", "সিঙ্ক হয়নি") + (meta.lastErr ? " (" + meta.lastErr + ")" : "") + L(". Will try again.", "। আবার চেষ্টা হবে।");
       if (meta.last) return L("Synced " + ago(meta.last) + (meta.dirty ? " · changes waiting" : "") + ".", "সিঙ্ক হয়েছে " + ago(meta.last) + (meta.dirty ? " · কিছু পরিবর্তন বাকি" : "") + "।");
       return L("Not synced yet.", "এখনো সিঙ্ক হয়নি।");
@@ -5943,9 +6071,128 @@
       const lb = $("sSyncLbl"); if (lb) lb.textContent = L("Sync this device", "এই ডিভাইস সিঙ্ক করুন");
       const h = $("sSyncH"); if (h) h.textContent = L("Cloud sync", "ক্লাউড সিঙ্ক");
       const n = $("sSyncNote"); if (n) n.textContent = L("Tasks, notes, plans, payments, lists and your name/prayer settings sync between your devices. Note images stay on each device.", "কাজ, নোট, পরিকল্পনা, পেমেন্ট, তালিকা আর নাম/নামাজের সেটিং আপনার ডিভাইসগুলোর মধ্যে সিঙ্ক হয়। নোটের ছবি প্রতিটি ডিভাইসেই থাকে।");
+      const fx = $("sSyncFix"); if (fx) fx.hidden = !(status === "blocked" && blocked && meta.enabled);
+      const sf = $("sSyncForce"); if (sf) sf.textContent = L("Send anyway", "তবুও পাঠান");
+      const sr = $("sSyncRejoin"); if (sr) sr.textContent = L("Get the cloud copy back", "ক্লাউড কপি ফেরত আনুন");
+      const sb = $("sSnapBtn"), why = snapBlocker();
+      if (sb) { sb.disabled = !!why || snapBusy; sb.textContent = L("Restore from a cloud snapshot", "ক্লাউড স্ন্যাপশট থেকে ফেরত আনুন"); sb.setAttribute("aria-describedby", why ? "sSnapWhy" : "sSnapMsg"); }
+      const sw = $("sSnapWhy"); if (sw) { sw.textContent = why; sw.hidden = !why; }
+      if (why && $("sSnapBox")) $("sSnapBox").hidden = true;
+    }
+    /* F09: "Start fresh" and the lock screen's ERASE clear this device only. The side table starts over (new device id,
+       empty map, base 0, not scanned) and sync is turned off, so nothing is pushed. Turning sync on again makes this
+       device join like a new one: it pulls and merges the cloud copy, and nothing in the cloud is deleted. */
+    function localReset(on) {
+      epoch++; clearTimeout(timer); again = false; blocked = null;
+      meta = blank(); meta.enabled = !!on; saveMeta();
+      status = "idle"; paint();
     }
     if ($("sSyncNow")) $("sSyncNow").onclick = () => { unavailable = false; run("button"); };
     if ($("sSyncOn")) $("sSyncOn").onchange = function () { loadMeta(); meta.enabled = this.checked; saveMeta(); paint(); if (meta.enabled) run("toggle"); };
+    if ($("sSyncForce")) $("sSyncForce").onclick = () => {
+      if (!confirm(L("Send anyway? The items deleted on this device are then removed from the cloud and from your other devices at their next sync. The cloud keeps daily snapshots for 30 days.", "তবুও পাঠাবেন? এই ডিভাইসে মোছা আইটেমগুলো তখন ক্লাউড থেকে আর পরের সিঙ্কে অন্য ডিভাইস থেকেও মুছে যাবে। ক্লাউডে ৩০ দিনের দৈনিক স্ন্যাপশট থাকে।"))) return;
+      loadMeta(); meta.allowBulk = true; saveMeta(); run("force");
+    };
+    if ($("sSyncRejoin")) $("sSyncRejoin").onclick = () => {
+      if (!confirm(L("Get the cloud copy back? This device downloads your cloud data again and merges it with what is here. Nothing is deleted from the cloud.", "ক্লাউড কপি ফেরত আনবেন? এই ডিভাইস আবার ক্লাউডের ডেটা নামিয়ে এখানে যা আছে তার সাথে মিলিয়ে নেবে। ক্লাউড থেকে কিছু মোছা হবে না।"))) return;
+      localReset(true); run("rejoin");
+    };
+
+    /* F10: restore a daily cloud snapshot. The snapshot's data replaces this device's data, every item gets a change
+       time newer than anything in the cloud or here, and items not in the snapshot become deletions, so the next push
+       wins on every device. That one push may delete most items, so it is allowed explicitly (allowBulk). */
+    const dhakaToday = () => new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10);
+    const snapDate = (day) => { const d = new Date(day + "T00:00:00Z"); return isNaN(d) ? day : d.toLocaleDateString(settings.lang === "bn" ? "bn-BD" : "en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short", year: "numeric" }); };
+    function snapBlocker() {
+      if (!/^https?:$/.test(location.protocol)) return L("Snapshots are available when BirdsVee is opened from its website.", "ওয়েবসাইট থেকে BirdsVee খুললে স্ন্যাপশট পাওয়া যায়।");
+      if (!meta.enabled) return L("Turn on sync for this device to restore a cloud snapshot.", "ক্লাউড স্ন্যাপশট ফেরত আনতে এই ডিভাইসে সিঙ্ক চালু করুন।");
+      if (!navigator.onLine || status === "offline") return L("You're offline. Connect to the internet to restore a cloud snapshot.", "আপনি অফলাইনে। ক্লাউড স্ন্যাপশট ফেরত আনতে ইন্টারনেটে যুক্ত হন।");
+      if (status === "signin") return L("Sign-in needed. Reload BirdsVee to sign in, then try again.", "সাইন-ইন দরকার। BirdsVee রিলোড করে সাইন-ইন করুন, তারপর আবার চেষ্টা করুন।");
+      if (status === "unavailable") return L("Cloud snapshots aren't available on this address.", "এই ঠিকানায় ক্লাউড স্ন্যাপশট নেই।");
+      return "";
+    }
+    const snapCount = (d) => {
+      const n = (a) => (Array.isArray(a) ? a.length : 0), parts = [];
+      const add = (c, en1, en, bn) => { if (c) parts.push(L(c + " " + (c === 1 ? en1 : en), bnDigits(String(c)) + "টি " + bn)); };
+      add(n(d.tasks), "task", "tasks", "কাজ"); add(n(d.notes), "note", "notes", "নোট"); add(n(d.bills), "payment", "payments", "পেমেন্ট");
+      add(n(d.goals), "goal", "goals", "লক্ষ্য"); add(n(d.projects), "project", "projects", "প্রজেক্ট"); add(n(d.lists), "list", "lists", "লিস্ট");
+      return parts.length ? parts.join(", ") : L("no items", "কোনো আইটেম নেই");
+    };
+    function snapErr(e) {
+      if (e && e.code === "signin") status = "signin";
+      else if (!navigator.onLine) status = "offline";
+      return L("Couldn't load cloud snapshots", "ক্লাউড স্ন্যাপশট আনা যায়নি") + (e && !e.code && e.message ? " (" + String(e.message).slice(0, 80) + ")" : "") + ".";
+    }
+    async function openSnaps() {
+      const box = $("sSnapBox"), list = $("sSnapList"), msg = $("sSnapMsg");
+      if (snapBlocker() || snapBusy) return paint();
+      box.hidden = false; box.dataset.state = "loading"; list.innerHTML = ""; msg.textContent = L("Loading snapshots…", "স্ন্যাপশট আনা হচ্ছে…");
+      try {
+        const r = await call("GET", null, SYNC_URL + "/snapshots");
+        if (r.status !== 200) throw new Error("server " + r.status);
+        const snaps = (r.j.snapshots || []).filter((s) => s && /^\d{4}-\d{2}-\d{2}$/.test(s.day)).sort((a, b) => (a.day < b.day ? 1 : -1)).slice(0, 30);
+        box.dataset.state = "list";
+        if (!snaps.length) { msg.textContent = L("No cloud snapshots yet. The cloud keeps one copy a day, from before that day's first change.", "এখনো কোনো ক্লাউড স্ন্যাপশট নেই। ক্লাউড প্রতিদিন একটি কপি রাখে, সেদিনের প্রথম পরিবর্তনের আগের।"); return; }
+        msg.textContent = L("Pick a day. Each snapshot is the cloud copy from before that day's first change.", "একটি দিন বাছুন। প্রতিটি স্ন্যাপশট সেদিনের প্রথম পরিবর্তনের আগের ক্লাউড কপি।");
+        const today = dhakaToday();
+        snaps.forEach((s) => {
+          const li = document.createElement("li"), b = document.createElement("button");
+          b.type = "button"; b.className = "x-btn2 x-snap"; b.dataset.day = s.day;
+          b.textContent = snapDate(s.day) + (s.day === today ? L(" · today", " · আজ") : "") + (s.bytes ? " · " + (settings.lang === "bn" ? bnDigits(fmtBytes(s.bytes)) : fmtBytes(s.bytes)) : "");
+          b.onclick = () => restoreSnap(s.day, snaps.some((x) => x.day === today));
+          li.appendChild(b); list.appendChild(li);
+        });
+        list.querySelector("button").focus();
+      } catch (e) { box.dataset.state = "error"; msg.textContent = snapErr(e); paint(); }
+    }
+    async function restoreSnap(day, hasToday) {
+      if (snapBusy) return;
+      const box = $("sSnapBox"), msg = $("sSnapMsg"), date = snapDate(day);
+      snapBusy = true; paint(); box.dataset.state = "loading";
+      try {
+        msg.textContent = L("Loading the copy from " + date + "…", date + "-এর কপি আনা হচ্ছে…");
+        const r = await call("GET", null, SYNC_URL + "/snapshot?day=" + encodeURIComponent(day));
+        const data = r.j && r.j.doc && r.j.doc.data;
+        if (r.status !== 200 || !data || !Array.isArray(data.tasks)) throw new Error(L("that snapshot couldn't be read", "স্ন্যাপশটটি পড়া যায়নি"));
+        let next; try { next = normalise(Object.assign({ notes: [] }, data)); } catch (e) { throw new Error(L("that snapshot couldn't be read", "স্ন্যাপশটটি পড়া যায়নি")); }
+        if (Array.isArray(data.tags) && data.tags.length) next.tags = data.tags;
+        const keep = hasToday
+          ? L("Today's snapshot (the cloud copy from before today's first change) stays in this list, but changes made since then today are not in any snapshot: export a backup first if you might want them.", "আজকের স্ন্যাপশট (আজকের প্রথম পরিবর্তনের আগের ক্লাউড কপি) এই তালিকায় থাকবে, কিন্তু তারপর আজ যা বদলেছে তা কোনো স্ন্যাপশটে নেই: দরকার হতে পারে মনে হলে আগে একটি ব্যাকআপ এক্সপোর্ট করুন।")
+          : L("Your current cloud copy is kept as today's snapshot, so you can come back to it from this list.", "আপনার এখনকার ক্লাউড কপি আজকের স্ন্যাপশট হিসেবে থাকবে, তাই এই তালিকা থেকে আবার সেটিতে ফিরতে পারবেন।");
+        if (!confirm(L("Replace the data on all your devices with the copy from " + date + " (" + snapCount(data) + ")?\n\nThis device changes now and your other devices get the same copy at their next sync. Anything added or changed after that copy is removed. Note images stay on this device. " + keep,
+          "আপনার সব ডিভাইসের ডেটা " + date + "-এর কপি (" + snapCount(data) + ") দিয়ে বদলে দেবেন?\n\nএই ডিভাইস এখনই বদলাবে, অন্য ডিভাইসগুলো পরের সিঙ্কে একই কপি পাবে। ওই কপির পরে যা যোগ বা বদলানো হয়েছে তা মুছে যাবে। নোটের ছবি এই ডিভাইসে থেকে যাবে। " + keep))) {
+          box.dataset.state = "list"; msg.textContent = L("Nothing was changed.", "কিছুই বদলানো হয়নি।"); return;
+        }
+        // The cloud's current side table too, so items this device hasn't pulled yet are also replaced.
+        const g = await call("GET");
+        if (g.status !== 200) throw new Error("server " + g.status);
+        if (saveT) flushSave();
+        loadMeta();
+        const rmap = (g.j.doc && g.j.doc.meta) || {}, old = meta.map;
+        let top = now();
+        [old, rmap].forEach((m) => Object.keys(m).forEach((k) => { if (m[k] && m[k].t >= top) top = m[k].t + 1; }));
+        state = next;
+        const cur = items(state, myPrefs()), map = {};
+        new Set(Object.keys(old).concat(Object.keys(rmap), Object.keys(cur))).forEach((k) => {
+          if (k === "prefs|main" && old[k] && !old[k].del) { map[k] = old[k]; return; } // only the data is restored, not this device's settings
+          map[k] = k in cur ? { t: top, h: fnv(JSON.stringify(cur[k])) } : { t: top, del: 1 };
+        });
+        meta.map = map; meta.scanned = true; meta.dirty = true; meta.allowBulk = true; saveMeta();
+        applying = true; flushSave(); applying = false;
+        renderAll();
+        snapBusy = false;
+        msg.textContent = L("Restored the copy from " + date + " on this device. Sending it to the cloud…", date + "-এর কপি এই ডিভাইসে ফেরত আনা হয়েছে। ক্লাউডে পাঠানো হচ্ছে…");
+        for (let i = 0; busy && i < 150; i++) await new Promise((res) => setTimeout(res, 100)); // let a sync already in flight finish first
+        await run("restore");
+        loadMeta();
+        box.dataset.state = "done";
+        msg.textContent = !meta.dirty
+          ? L("Restored the copy from " + date + ". Your other devices get it at their next sync.", date + "-এর কপি ফেরত আনা হয়েছে। অন্য ডিভাইসগুলো পরের সিঙ্কে এটি পাবে।")
+          : L("Restored the copy from " + date + " on this device. It goes to the cloud as soon as sync works again.", date + "-এর কপি এই ডিভাইসে ফেরত আনা হয়েছে। সিঙ্ক আবার চললেই ক্লাউডে যাবে।");
+      } catch (e) { box.dataset.state = "error"; msg.textContent = snapErr(e); }
+      finally { snapBusy = false; paint(); }
+    }
+    if ($("sSnapBtn")) $("sSnapBtn").onclick = openSnaps;
     const pull = () => { if (document.visibilityState === "visible" && Date.now() - lastPull > 15000) run("focus"); };
     document.addEventListener("visibilitychange", pull);
     window.addEventListener("focus", pull);
@@ -5953,7 +6200,7 @@
     window.addEventListener("offline", () => { status = "offline"; paint(); });
     setInterval(() => { if (document.visibilityState === "visible") run("interval"); }, 5 * 60e3);
     setTimeout(() => run("load"), 800);
-    return { run, scan, merge: (doc) => merge(doc, true), onSaved, paint, status: () => status, meta: () => (loadMeta(), JSON.parse(JSON.stringify(meta))), buildDoc, text: () => text() };
+    return { run, scan, merge: (doc) => merge(doc, true), onSaved, paint, status: () => status, meta: () => (loadMeta(), JSON.parse(JSON.stringify(meta))), buildDoc, text: () => text(), localReset, openSnaps, restoreSnap };
   })();
   window.Fikro = {
     version: 14, doneGroups, openDone, release: APP_VERSION, APP_BUILT, splitSteps, stepsFromPaste, briefData, briefSummary, openBrief, maybeBrief, briefIcs, parseListLine, lstNormQty, lstQtyNum, openHelp, HELP, parseListItem, listTotals, normList, renderLists, openList, closeList, newList, addListItems, listText, uiStyle, setStyle, iconize, setLang, lang, bnText, dhakaNow, nextPrayer, CATS: CATS.slice(), SCENES: SCENES.slice(), periodOf, greetingFor, bgUrl, parse: parseQuick, nextDue, streak, groupOf, normalise,

@@ -78,7 +78,7 @@ try {
   const fixture = fs.readFileSync(path.join(ROOT, "tests/fixtures/test-backup.json"), "utf8");
 
   const A = await device("A");
-  ok("boot A (empty storage): sample data + v14.11", await A.page.evaluate(() => Fikro.release === "14.11" && Fikro.state().tasks.length > 0));
+  ok("boot A (empty storage): sample data + v14.12", await A.page.evaluate(() => Fikro.release === "14.12" && Fikro.state().tasks.length > 0));
   ok("A: empty cloud, first sync ok", await settle(A.page));
   A.page.on("dialog", (d) => d.accept());
   await A.page.evaluate((t) => Fikro.importJSON(t, "replace"), fixture);
@@ -183,6 +183,122 @@ try {
   ok("Settings > Backup shows sync status", /Synced/.test(txt), txt);
   await A.page.evaluate(() => document.getElementById("sSync").scrollIntoView({ block: "center" })); await sleep(300);
   await (await A.page.$("#sSync")).screenshot({ path: path.join(TMP, "settings-sync.png") });
+
+  /* ---------- 7. F09: "Start fresh" / lock-screen ERASE clear this device only ---------- */
+  const d1 = (sql) => execFileSync(WR, ["d1", "execute", "fikro-preview-db", "--local", "--persist-to", TMP, "--command", sql], { cwd: ROOT, stdio: "pipe" });
+  const keyOf = (d) => ["tasks", "notes", "bills"].map((c) => ((d && d[c]) || []).map((x) => x.id).sort().join()).join("|");
+  const ids = (p) => p.evaluate(() => ["tasks", "notes", "bills"].map((c) => (Fikro.state()[c] || []).map((x) => x.id).sort().join()).join("|"));
+  const cloud = async () => { const j = await (await api("GET", null, H)).json(); return { version: j.version, device: j.device, key: keyOf(j.doc && j.doc.data), n: j.doc ? j.doc.data.tasks.length : 0 }; };
+  const devOf = (p) => p.evaluate(() => Fikro.sync().meta().dev);
+  const syncOn = (p) => p.evaluate(() => { const c = document.getElementById("sSyncOn"); if (!c.checked) c.click(); return c.checked; });
+  const both = async () => { await syncNow(A.page); await settle(A.page); await syncNow(B.page); await settle(B.page); await syncNow(A.page); await settle(A.page); };
+  const resetState = (p) => p.evaluate(() => { const s = Fikro.state(), m = Fikro.sync().meta(); return { n: s.tasks.length + s.notes.length + s.bills.length, enabled: m.enabled, dev: m.dev, mapN: Object.keys(m.map).length, base: m.base, scanned: m.scanned, toggle: document.getElementById("sSyncOn").checked }; });
+  {
+    await both();
+    const before = await cloud(), devA = await devOf(A.page);
+    ok("wipe: setup, A, B and the cloud hold the same test items", before.n >= 3 && (await ids(A.page)) === before.key && (await ids(B.page)) === before.key, before.key);
+    await A.page.evaluate(() => document.getElementById("freshBtn").click()); // confirm() is auto-accepted
+    await sleep(300);
+    const r0 = await resetState(A.page), msg = await A.page.evaluate(() => document.getElementById("setMsg").textContent);
+    ok("start fresh: A empty, sync off, new device id, empty side table", r0.n === 0 && !r0.enabled && !r0.toggle && r0.dev !== devA && r0.mapN === 0 && r0.base === 0 && !r0.scanned, JSON.stringify(r0));
+    ok("start fresh: message says this device only", /on this device only/.test(msg) && /cloud copy and other devices are unchanged/.test(msg), msg);
+    await sleep(2600); // past the debounced auto push
+    await syncNow(A.page); await syncNow(B.page); await settle(B.page);
+    const after = await cloud();
+    ok("start fresh: nothing pushed; the cloud and B keep every item", after.key === before.key && (await ids(B.page)) === before.key && (after.version === before.version || (after.device !== devA && after.device !== r0.dev)), JSON.stringify({ before, after }));
+    ok("start fresh: A's sync stays off and A stays empty", await A.page.evaluate(() => !Fikro.sync().meta().enabled && Fikro.state().tasks.length === 0));
+    await syncOn(A.page);
+    ok("start fresh, sync on again: A syncs like a new device", await settle(A.page), await A.page.evaluate(() => Fikro.sync().text()));
+    const back = await cloud(), aBack = await ids(A.page);
+    ok("start fresh, sync on again: A gets every item back, cloud lost nothing", aBack === before.key && back.key === before.key && back.version >= before.version, aBack + " | " + back.key);
+  }
+  {
+    await both();
+    const before = await cloud(), devB = await devOf(B.page);
+    await B.page.evaluate(() => { document.getElementById("lkResetTxt").value = "ERASE"; document.getElementById("lkResetGo").click(); });
+    await sleep(300);
+    const r0 = await resetState(B.page);
+    ok("lock ERASE: B empty, sync off, fresh side table", r0.n === 0 && !r0.enabled && r0.dev !== devB && r0.mapN === 0 && r0.base === 0 && !r0.scanned, JSON.stringify(r0));
+    await sleep(2600);
+    await syncNow(B.page); await syncNow(A.page); await settle(A.page);
+    const after = await cloud();
+    ok("lock ERASE is local only: the cloud and A keep every item", after.key === before.key && (await ids(A.page)) === before.key && (after.version === before.version || (after.device !== devB && after.device !== r0.dev)), JSON.stringify({ before, after }));
+    await syncOn(B.page);
+    ok("lock ERASE, sync on again: B gets every item back", (await settle(B.page)) && (await ids(B.page)) === before.key && (await cloud()).key === before.key, await ids(B.page));
+  }
+
+  /* ---------- 8. Safety net: a device that removed (almost) everything doesn't wipe the cloud ---------- */
+  {
+    await both();
+    const before = await cloud();
+    await A.page.evaluate(() => { const s = Fikro.state(); ["tasks", "notes", "goals", "projects", "bills", "lists", "archive", "trash"].forEach((c) => { s[c] = []; }); s.plans = {}; s.log = {}; Fikro.flush(); });
+    await syncNow(A.page);
+    const held = await A.page.waitForFunction(() => Fikro.sync().status() === "blocked", { timeout: 20000 }).then(() => true, () => false);
+    const after = await cloud(), txt = await A.page.evaluate(() => Fikro.sync().text());
+    ok("safety net: mass delete not sent, the cloud keeps every item", held && after.version === before.version && after.key === before.key, JSON.stringify({ held, before, after }));
+    ok("safety net: status explains it", /would remove almost everything from the cloud/.test(txt) && /not sent/.test(txt), txt);
+    ok("safety net: 'Send anyway' / 'Get the cloud copy back' offered", await A.page.evaluate(() => !document.getElementById("sSyncFix").hidden));
+    await syncNow(B.page); await settle(B.page);
+    ok("safety net: B keeps its items", (await ids(B.page)) === before.key);
+    await A.page.evaluate(() => document.getElementById("sSyncRejoin").click()); // confirm() is auto-accepted
+    ok("safety net: 'Get the cloud copy back' restores A", (await settle(A.page)) && (await ids(A.page)) === before.key && (await cloud()).key === before.key, await ids(A.page));
+  }
+
+  /* ---------- 9. F10: restore a cloud snapshot (Settings > Cloud sync) ---------- */
+  {
+    await both();
+    d1("DELETE FROM snapshots;");
+    const pre = await cloud(); // the next push snapshots this copy (the day's first change)
+    await add(A.page, "test-t8", "TEST added after the snapshot");
+    await syncNow(A.page); await settle(A.page);
+    const past = new Date(Date.now() + 6 * 3600e3 - 2 * 864e5).toISOString().slice(0, 10); // a Dhaka date two days ago
+    d1("UPDATE snapshots SET day = '" + past + "';");
+    let sl = await (await fetch(BASE + "/api/sync/snapshots", { headers: H })).json();
+    const sj = await (await fetch(BASE + "/api/sync/snapshot?day=" + past, { headers: H })).json();
+    const want = keyOf(sj.doc && sj.doc.data);
+    ok("snapshot: a past day holds the copy from before the change", sl.snapshots.length === 1 && sl.snapshots[0].day === past && want === pre.key && !want.includes("test-t8"), JSON.stringify(sl) + " " + want);
+    await syncNow(B.page); await settle(B.page);
+    ok("snapshot: B has the newer item before the restore", (await titles(B.page)).includes("TEST added after the snapshot"));
+    await A.page.evaluate(() => { if (!Fikro.overlays().includes("settings")) document.querySelector(".js-settings").click(); });
+    await sleep(300);
+    ok("restore: button enabled when signed in, online and syncing", await A.page.evaluate(() => { const b = document.getElementById("sSnapBtn"); return !!b && !b.disabled && document.getElementById("sSnapWhy").hidden; }));
+    await A.page.evaluate(() => document.getElementById("sSnapBtn").click());
+    const listed = await A.page.waitForFunction((d) => !!document.querySelector('#sSnapList button[data-day="' + d + '"]'), { timeout: 10000 }, past).then(() => true, () => false);
+    ok("restore: the snapshot list shows the day", listed, await A.page.evaluate(() => document.getElementById("sSnapMsg").textContent));
+    if (listed) await A.page.evaluate((d) => document.querySelector('#sSnapList button[data-day="' + d + '"]').click(), past); // confirm() is auto-accepted
+    const done = await A.page.waitForFunction(() => document.getElementById("sSnapBox").dataset.state === "done", { timeout: 20000 }).then(() => true, () => false);
+    ok("restore: finished and synced on A", done && (await settle(A.page)), await A.page.evaluate(() => document.getElementById("sSnapMsg").textContent + " / " + Fikro.sync().text()));
+    await both();
+    const a = await ids(A.page), b = await ids(B.page), c = await cloud();
+    ok("restore: A, B and the cloud hold exactly the snapshot's items", a === want && b === want && c.key === want, JSON.stringify({ want, a, b, cloud: c.key }));
+    sl = await (await fetch(BASE + "/api/sync/snapshots", { headers: H })).json();
+    const td = (sl.snapshots || []).find((s) => s.day !== past);
+    const tj = td ? await (await fetch(BASE + "/api/sync/snapshot?day=" + td.day, { headers: H })).json() : null;
+    ok("restore: the replaced cloud copy is kept as today's snapshot", !!tj && tj.doc.data.tasks.some((t) => t.id === "test-t8"), JSON.stringify(sl));
+  }
+
+  /* ---------- 10. Mobile: no horizontal overflow, header icons fully visible (EN + BN) ---------- */
+  {
+    const ctx = await browser.createBrowserContext(); const page = await ctx.newPage();
+    page.on("pageerror", (e) => errors.push("M: " + e.message));
+    for (const w of [320, 360, 390, 412]) {
+      await page.setViewport({ width: w, height: 800, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+      await page.goto(BASE + "/", { waitUntil: "load" }); await page.waitForFunction(() => window.Fikro && Fikro.sync());
+      for (const lang of ["en", "bn"]) {
+        await page.evaluate((l) => { Fikro.setLang(l); Fikro.showTab("today"); }, lang);
+        await sleep(500);
+        const m = await page.evaluate(() => {
+          const vis = (el) => getComputedStyle(el).display !== "none" && el.getClientRects().length > 0;
+          const box = (el) => { const r = el.getBoundingClientRect(); return { l: Math.round(r.left * 10) / 10, r: Math.round(r.right * 10) / 10, w: Math.round(r.width) }; };
+          return { W: window.innerWidth, sw: document.documentElement.scrollWidth, icons: Array.from(document.querySelectorAll("#hero .x-scenic__bar .x-icon")).filter(vis).map(box), set: box(document.querySelector("#hero .js-settings")) };
+        });
+        ok("mobile " + w + "px " + lang + ": no horizontal overflow, header icons fully visible",
+          m.W === w && m.sw <= w && m.icons.length >= 4 && m.icons.every((i) => i.l >= 0 && i.r <= w && i.w >= 40) && m.set.l >= 0 && m.set.r <= w, JSON.stringify(m));
+        if (w === 390) await page.screenshot({ path: path.join(TMP, "mobile-390-" + lang + ".png") });
+      }
+    }
+    await ctx.close();
+  }
 
   ok("no page errors", errors.length === 0, errors.join(" | "));
   await browser.close();

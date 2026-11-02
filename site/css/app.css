@@ -1252,3 +1252,91 @@
       .x-drow { display: flex; align-items: center; gap: 6px; min-height: 44px; }
       .x-drow__t { flex: 1; min-width: 0; text-decoration: line-through; color: var(--text-2, #667); overflow-wrap: anywhere; }
       .x-drow__del { font-size: 20px; line-height: 1; padding: 0 10px; }
+
+      /* 14.12 mobile header: the longer BIRDSVEE wordmark gives way to the icon buttons instead of pushing them
+         (and the page) past the right edge. Icons never shrink; the wordmark tightens, then ellipsizes. */
+      .x-scenic__bar { min-width: 0; max-width: 100%; }
+      .x-scenic__bar > .x-brand { min-width: 0; flex: 0 1 auto; white-space: nowrap; }
+      .x-scenic__bar > .x-brand > span:not(.x-ver) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+      .x-scenic__bar > .x-brand > .x-ver, .x-scenic__bar > .x-icon { flex: none; }
+      @media (max-width: 430px) { .x-scenic__bar > .x-brand > span:not(.x-ver), :root.is-hark .x-hero .x-brand { letter-spacing: 0.08em; } .x-scenic__bar > .x-brand > .x-ver { display: none; } } /* version: Settings */
+      @media (max-width: 379px) { .x-scenic__bar { gap: 6px; } .x-scenic__bar > .x-brand { gap: 6px; } }
+      @media (max-width: 339px) { .x-scenic__bar > .x-brand > span:not(.x-ver) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } }
+
+      /* 14.12 Settings > Cloud sync: restore from a daily snapshot */
+      .x-snapbox { display: grid; gap: 8px; margin-top: 4px; }
+      .x-snaplist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 300px; overflow-y: auto; }
+      .x-snap { width: 100%; justify-content: flex-start; text-align: left; }
+
+      /* ===== v14.12 Desktop shell: sidebar + main column + right overview panel =====
+         Everything below 1024px is untouched: the asides are display:none there. */
+      .x-side, .x-rail { display: none; }
+      @media (min-width: 1024px) {
+        body { padding-left: 240px; }
+        .x-side { display: flex; flex-direction: column; gap: 14px; position: fixed; z-index: 5; left: 0; top: 0; bottom: 0; width: 240px; padding: 22px 14px 18px; overflow-y: auto; background: color-mix(in srgb, var(--x-card) 72%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); border-right: 1px solid var(--stroke-primary); color: var(--text-primary); }
+        .x-side__brand { display: flex; align-items: center; gap: 10px; padding: 0 8px; font: var(--type-tag); font-size: 14px; font-weight: 600; letter-spacing: 0.14em; }
+        .x-side__brand img { width: 32px; height: 32px; border-radius: 22%; object-fit: cover; }
+        .x-side__new { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--accent); color: var(--accent-on); font: var(--type-label); font-size: 15px; font-weight: 600; cursor: pointer; transition: transform var(--dur-quick) var(--ease-out); }
+        .x-side__new:active { transform: scale(0.97); }
+        .x-side__new span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .x-side .i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+        .x-side__nav, .x-side__foot { display: flex; flex-direction: column; gap: 2px; }
+        .x-side__foot { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--stroke-primary); }
+        .x-side__sep { border: 0; border-top: 1px solid var(--stroke-primary); margin: 8px 6px; }
+        .x-side__it { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: 14px; background: none; color: var(--text-secondary); font: var(--type-label); font-size: 15px; font-weight: 500; text-align: left; cursor: pointer; }
+        .x-side__it span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .x-side__it:hover { background: var(--fill-tertiary); color: var(--text-primary); }
+        .x-side__it[aria-current="page"] { background: var(--accent); color: var(--accent-on); }
+        .x-side__it kbd { font: 500 11px/1 var(--sans); padding: 3px 6px; border-radius: 6px; border: 1px solid currentColor; opacity: 0.7; }
+        .x-side__n { display: none; font-style: normal; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--late-text, var(--late)); color: light-dark(#fff, #1a0a09); font: 600 11px/20px var(--sans); text-align: center; }
+        .x-side__n:not([data-n="0"]):not(:empty) { display: block; }
+        .x-side :focus-visible, .x-rail :focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; }
+
+        .x-nav, .x-fab { display: none !important; }
+        :root:root .x-app { max-width: 860px; padding-bottom: 72px; }
+        :root:root .x-toast { bottom: 28px; }
+
+        /* Horizontal scrollers become grids */
+        .x-insights { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); margin: 14px 0 0; padding: 0; overflow: visible; scroll-snap-type: none; }
+        .x-insights[hidden] { display: none; }
+        :root.is-hark:not(.is-detailed) #insights:not([hidden]) { display: grid !important; }
+        .x-insights { max-width: 100%; }
+        .x-insights > .x-ins, .x-insights > li { flex: none; min-width: 0; width: auto; }
+
+        /* Sheets / dialogs: centred, not stretched bottom sheets */
+        :root:root .x-sheet { left: 50%; right: auto; top: 50%; bottom: auto; margin: 0; width: min(560px, calc(100vw - 64px)); max-width: none; max-height: min(86dvh, 820px); border-radius: 24px; padding: 20px 22px 22px; transform: translate(-50%, calc(-50% + 18px)); opacity: 0; pointer-events: none; transition: transform 240ms var(--ease-out), opacity 200ms; box-shadow: 0 24px 80px #00000047; }
+        :root:root.is-hark .x-sheet { border-radius: 24px; }
+        :root:root .x-sheet.is-open { transform: translate(-50%, -50%); opacity: 1; pointer-events: auto; }
+        :root:root #settings, :root:root #helpSheet, :root:root #briefSheet { width: min(680px, calc(100vw - 64px)); }
+        :root:root #taskSheet, :root:root #projSheet, :root:root #goalSheet, :root:root #reviewSheet { width: min(620px, calc(100vw - 64px)); }
+        .x-sheet .x-grab { display: none; }
+        .x-editor { inset-block: 5dvh; left: 0; right: 0; margin: 0 auto; width: min(780px, calc(100vw - 64px)); max-width: none; border-radius: 24px; overflow: hidden; padding-top: 0; box-shadow: 0 24px 80px #00000047; }
+        .x-editor.x-searchov { width: min(700px, calc(100vw - 64px)); }
+      }
+
+      @media (min-width: 1280px) {
+        body { padding-right: 320px; }
+        .x-rail { display: flex; flex-direction: column; gap: 14px; position: fixed; z-index: 5; right: 0; top: 0; bottom: 0; width: 320px; padding: 22px 20px 24px 8px; overflow-y: auto; color: var(--text-primary); }
+        .x-rail__c { padding: 16px; border-radius: 24px; background: var(--x-card); box-shadow: var(--x-shadow); }
+        .x-rail__h { font: var(--type-label); font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 8px; }
+        .x-rail__row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; padding: 8px 10px; margin: 0 -10px; width: calc(100% + 20px); border: 0; border-radius: 12px; background: none; color: var(--text-primary); font: var(--type-body); font-size: 14px; text-align: left; cursor: pointer; }
+        .x-rail__row:hover { background: var(--fill-tertiary); }
+        .x-rail__row span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .x-rail__row small { flex: none; color: var(--text-secondary); font-size: 12px; }
+        .x-rail__row--late { color: var(--late-text, var(--late)); font-weight: 600; }
+        .x-rail__more { border: 0; background: none; padding: 8px 0 0; color: var(--text-secondary); font: var(--type-small); text-decoration: underline; cursor: pointer; }
+        .x-rail__empty { color: var(--text-secondary); font-size: 14px; padding: 4px 0; }
+        .x-rail__pray { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+        .x-rail__pray b { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+        .x-rail .x-ic, .x-rail .i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+        .x-cal__h { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 10px; }
+        .x-cal__h b { font: var(--type-label); font-size: 15px; font-weight: 600; text-align: center; }
+        .x-cal__nav { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--fill-tertiary); color: var(--text-primary); cursor: pointer; }
+        .x-cal__g { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; width: 100%; text-align: center; }
+        .x-cal__h b { flex: 1; min-width: 0; }
+        .x-cal__w { font-size: 11px; color: var(--text-secondary); padding-bottom: 4px; }
+        .x-cal__d { position: relative; display: grid; place-items: center; height: 34px; border-radius: 50%; font-size: 13px; color: var(--text-primary); }
+        .x-cal__d.has-dot::after { content: ""; position: absolute; bottom: 3px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--text-secondary); }
+        .x-cal__d.is-today { background: var(--accent); color: var(--accent-on); font-weight: 600; }
+        .x-cal__d.is-today.has-dot::after { background: var(--accent-on); }
+      }
