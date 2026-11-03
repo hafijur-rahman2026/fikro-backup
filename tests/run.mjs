@@ -3,6 +3,7 @@
 // Usage: CHROME=/usr/bin/google-chrome NODE_PATH=<dir with puppeteer-core> node tests/run.mjs
 import { spawn, execFileSync } from "node:child_process";
 import fs from "node:fs";
+import zlib from "node:zlib";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { makeIssuer } from "./jwt.mjs";
@@ -87,10 +88,59 @@ try {
     const miss = keys.filter((re) => !re.test(src)).map(String);
     ok("F13: storage keys, sync doc 'app: fikro' and window.Fikro unchanged in app.js", miss.length === 0, miss.join(" "));
     const sw = fs.readFileSync(path.join(ROOT, "site/sw.js"), "utf8");
-    ok("version: sw.js CACHE is fikro-b15 (not the old fikro-v14.14), keeps the legal pages and the old-cache cleanup", /const CACHE = "fikro-b15"/.test(sw) && !/fikro-v14/.test(sw) && /"privacy", "terms", "delete-account"/.test(sw) && /k !== CACHE/.test(sw), (sw.match(/.*caches\.keys.*/) || [""])[0]);
+    ok("version: sw.js CACHE is fikro-b16 (not the old fikro-v14.14), keeps the legal pages and the old-cache cleanup", /const CACHE = "fikro-b16"/.test(sw) && !/fikro-v14/.test(sw) && /"privacy", "terms", "delete-account"/.test(sw) && /k !== CACHE/.test(sw), (sw.match(/.*caches\.keys.*/) || [""])[0]);
     const html = fs.readFileSync(path.join(ROOT, "site/index.html"), "utf8");
     ok("version: no 14.13 / 14.14 / js-ver chip / v1 chip in index.html; one .js-verfull, after the legal links", !/14\.1[34]/.test(html) && !/js-ver"|js-ver /.test(html) && !/x-ver"|x-ver /.test(html) && (html.match(/js-verfull/g) || []).length === 1 && html.indexOf("js-verfull") > html.indexOf('id="sDelAcct"'));
-    ok("version: APP_VERSION 1.0.0-beta / APP_BUILD 15 / APP_BUILT 2026-11-03", /const APP_VERSION = "1\.0\.0-beta", APP_BUILD = 15, APP_BUILT = "2026-11-03"/.test(src));
+    ok("version: APP_VERSION 1.0.0-beta / APP_BUILD 16 / APP_BUILT 2026-11-03", /const APP_VERSION = "1\.0\.0-beta", APP_BUILD = 16, APP_BUILT = "2026-11-03"/.test(src));
+    /* build 16: every shipped icon is the current BirdsVee logo (static checks, no network) */
+    {
+      const ICONS = path.join(ROOT, "site/icons");
+      const png = (f) => { // tiny PNG decoder (8-bit, non-interlaced RGB/RGBA): size + alpha channel
+        const b = fs.readFileSync(f); const w = b.readUInt32BE(16), h = b.readUInt32BE(20), ct = b[25], bpp = ct === 6 ? 4 : ct === 2 ? 3 : 0;
+        let o = 8; const idat = []; while (o < b.length) { const n = b.readUInt32BE(o), t = b.toString("ascii", o + 4, o + 8); if (t === "IDAT") idat.push(b.subarray(o + 8, o + 8 + n)); o += 12 + n; }
+        let alphaMin = 255;
+        if (bpp && b[24] === 8 && b[28] === 0) {
+          const raw = zlib.inflateSync(Buffer.concat(idat)), st = w * bpp, cur = Buffer.alloc(st); let prev = Buffer.alloc(st);
+          for (let y = 0; y < h; y++) {
+            const ft = raw[y * (st + 1)], line = raw.subarray(y * (st + 1) + 1, (y + 1) * (st + 1));
+            for (let x = 0; x < st; x++) {
+              const a = x >= bpp ? cur[x - bpp] : 0, up = prev[x], c = x >= bpp ? prev[x - bpp] : 0; let v = line[x];
+              if (ft === 1) v += a; else if (ft === 2) v += up; else if (ft === 3) v += (a + up) >> 1;
+              else if (ft === 4) { const p = a + up - c, pa = Math.abs(p - a), pb = Math.abs(p - up), pc = Math.abs(p - c); v += pa <= pb && pa <= pc ? a : pb <= pc ? up : c; }
+              cur[x] = v & 255;
+            }
+            if (bpp === 4) for (let x = 3; x < st; x += 4) alphaMin = Math.min(alphaMin, cur[x]);
+            prev = Buffer.from(cur);
+          }
+        } else alphaMin = -1;
+        return { w, h, alphaMin };
+      };
+      const man = JSON.parse(fs.readFileSync(path.join(ROOT, "site/manifest.webmanifest"), "utf8"));
+      const bad = [];
+      for (const ic of man.icons) {
+        const f = path.join(ROOT, "site", ic.src);
+        if (!fs.existsSync(f)) { bad.push("missing " + ic.src); continue; }
+        if (ic.type === "image/png") { const d = png(f); if (ic.sizes !== d.w + "x" + d.h) bad.push(ic.src + " is " + d.w + "x" + d.h + ", manifest says " + ic.sizes); }
+      }
+      ok("icons: every manifest icon exists and its real pixel size matches 'sizes'", bad.length === 0 && man.icons.length >= 4, bad.join("; "));
+      const mk = man.icons.filter((i) => /maskable/.test(i.purpose || ""));
+      const md = mk.length ? png(path.join(ROOT, "site", mk[0].src)) : null;
+      ok("icons: a maskable icon is 512x512 and fully opaque (every alpha = 255)", !!md && md.w === 512 && md.h === 512 && md.alphaMin === 255, JSON.stringify(md));
+      ok("icons: the 'any' 512 icon is not the maskable file", man.icons.some((i) => i.sizes === "512x512" && /any/.test(i.purpose || "") && !/maskable/.test(i.src)));
+      const svgT = fs.readFileSync(path.join(ICONS, "fikro-g.svg"), "utf8"), svgN = fs.readFileSync(path.join(ICONS, "birdsvee.svg"), "utf8");
+      ok("icons: no SVG contains the old Fikro green mark (#0B6B47)", !/0B6B47|0F7B53|14A08E/i.test(svgT + svgN) && /data:image\/png;base64,/.test(svgN));
+      const refs = [].concat(man.icons.map((i) => i.src), (html.match(/(?:href|src)="(icons\/[^"]+)"/g) || []).map((m) => m.replace(/^[^"]+"|"$/g, "")), (sw.match(/"icons\/[^"]+"/g) || []).map((m) => m.slice(1, -1)),
+        (src.match(/"icons\/[^"]+"/g) || []).map((m) => m.slice(1, -1)));
+      const missing = refs.filter((r) => !fs.existsSync(path.join(ROOT, "site", r)));
+      ok("icons: every icon referenced by manifest, index.html, sw.js and app.js exists", refs.length >= 12 && missing.length === 0, missing.join(", "));
+      const oldGreen = refs.filter((r) => /fikro-g\.svg|icon-512-g\.png/.test(r));
+      ok("icons: nothing references the old Fikro files (fikro-g.svg, icon-512-g.png)", oldGreen.length === 0, oldGreen.join(", "));
+      ok("icons: index.html has favicon 32/16, svg, 192 and apple-touch links; sw.js SHELL caches the new icon names",
+        /rel="icon"[^>]*sizes="32x32"/.test(html) && /rel="icon"[^>]*sizes="16x16"/.test(html) && /rel="icon" type="image\/svg\+xml" href="icons\/birdsvee\.svg"/.test(html) && /rel="apple-touch-icon"[^>]*apple-touch-icon-bv\.png/.test(html) && /icon-192-bv\.png/.test(sw) && /birdsvee\.svg/.test(sw));
+      // the old 512 file now holds the BirdsVee logo: its centre pixel colour is the blue/purple of icon-192, not Fikro green
+      const g = png(path.join(ICONS, "icon-512-g.png")), n = png(path.join(ICONS, "icon-512-bv.png"));
+      ok("icons: old icon-512-g.png was replaced with the BirdsVee logo (same file content as icon-512-bv.png)", g.w === 512 && fs.readFileSync(path.join(ICONS, "icon-512-g.png")).equals(fs.readFileSync(path.join(ICONS, "icon-512-bv.png"))) && n.w === 512);
+    }
     ok("version: nothing parses or compares the version string (build number only)", !/parseFloat\(APP_VERSION|parseInt\(APP_VERSION|Number\(APP_VERSION|\+APP_VERSION|APP_VERSION\s*[<>]/.test(src));
     ok("version: DATA_VERSION is still 7", /const DATA_VERSION = 7\b/.test(src), (src.match(/.*DATA_VERSION =.*/) || [""])[0]);
   }
@@ -117,8 +167,8 @@ try {
   const fixture = fs.readFileSync(path.join(ROOT, "tests/fixtures/test-backup.json"), "utf8");
 
   const A = await device("A");
-  ok("boot A (empty storage): example data + 1.0.0-beta (build 15)", await A.page.evaluate(() => Fikro.release === "1.0.0-beta" && Fikro.build === 15 && Fikro.version === 14 && Fikro.state().tasks.length > 0 && Fikro.state().tasks.every((t) => /^ex-/.test(t.id))
-    && !document.querySelector(".js-ver") && /1\.0\.0-beta \(build 15\)/.test(document.querySelector(".js-verfull").textContent)));
+  ok("boot A (empty storage): example data + 1.0.0-beta (build 16)", await A.page.evaluate(() => Fikro.release === "1.0.0-beta" && Fikro.build === 16 && Fikro.version === 14 && Fikro.state().tasks.length > 0 && Fikro.state().tasks.every((t) => /^ex-/.test(t.id))
+    && !document.querySelector(".js-ver") && /1\.0\.0-beta \(build 16\)/.test(document.querySelector(".js-verfull").textContent)));
   ok("A: Settings shows 'Signed in as' with the test email", await A.page.waitForFunction((e) => { const w = document.getElementById("sSyncWho"); return !!w && !w.hidden && w.textContent === "Signed in as " + e; }, { timeout: 15000 }, EMAIL).then(() => true, () => false), await A.page.evaluate(() => document.getElementById("sSyncWho").outerHTML));
   ok("A: empty cloud, first sync ok", await settle(A.page));
   A.page.on("dialog", (d) => d.accept());
@@ -774,7 +824,7 @@ try {
       const cs = getComputedStyle(f.parentElement);
       return { txt: f.textContent, last: kids[kids.length - 1] === f.parentElement, n: sh.querySelectorAll(".js-verfull").length, fs: cs.fontSize, ta: cs.textAlign, top: sh.querySelector("h2").nextElementSibling && sh.querySelector("h2").nextElementSibling.textContent };
     });
-    ok("1.0.0: Settings footer 'BirdsVee 1.0.0-beta (build 15)', last item, 12px centered", /^BirdsVee 1\.0\.0-beta \(build 15\) · updated 3 Nov 2026$/.test(foot.txt) && foot.last && foot.n === 1 && foot.fs === "12px" && foot.ta === "center", JSON.stringify(foot));
+    ok("1.0.0: Settings footer 'BirdsVee 1.0.0-beta (build 16)', last item, 12px centered", /^BirdsVee 1\.0\.0-beta \(build 16\) · updated 3 Nov 2026$/.test(foot.txt) && foot.last && foot.n === 1 && foot.fs === "12px" && foot.ta === "center", JSON.stringify(foot));
     ok("1.0.0: no version line under the Settings title", !/1\.0\.0|14\.|build/.test(foot.top || ""), foot.top);
     // WCAG AA (4.5:1) for the footer colour on the sheet background, light and dark
     const seen = {};
@@ -792,7 +842,7 @@ try {
     ok("1.0.0: dark theme really differs: dark sheet background, colours differ from light", seen.dark.bl < 0.2 && seen.light.bl > 0.5 && seen.dark.c !== seen.light.c && seen.dark.b !== seen.light.b, JSON.stringify(seen));
     await page.evaluate(() => { Fikro.setLang("bn"); }); await sleep(300);
     const bnTxt = await page.evaluate(() => document.querySelector(".js-verfull").textContent);
-    ok("1.0.0: Bangla footer", /^BirdsVee ১\.০\.০-বিটা \(বিল্ড ১৫\) · আপডেট ৩ নভেম্বর ২০২৬$/.test(bnTxt), bnTxt);
+    ok("1.0.0: Bangla footer", /^BirdsVee ১\.০\.০-বিটা \(বিল্ড ১৬\) · আপডেট ৩ নভেম্বর ২০২৬$/.test(bnTxt), bnTxt);
     await page.evaluate(() => { Fikro.setLang("en"); }); await sleep(200);
     // toast: the data-set switch message wraps, never truncated, action button inside the viewport
     for (const vp of [{ width: 390, height: 844 }, { width: 320, height: 640 }, { width: 1366, height: 800 }]) {

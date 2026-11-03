@@ -22,6 +22,9 @@
 - On every release bump `APP_BUILD` in `site/js/app.js` AND `CACHE` in `site/sw.js` to `fikro-b<build>`. The new cache name is what makes installed devices fetch the update; the activate step deletes every cache that is not the current one. Do not reuse a build number.
 - Older sections below say 14.13 / 14.14: those were the previous numbering (14.14 = build 14). `DATA_VERSION` (7) is the data schema, separate from both.
 
+## Build 16: icons
+The installed (Android) icon was the old green Fikro mark because the manifest pointed at `icon-512-g.png`/`fikro-g.svg`. All icons are now the BirdsVee logo, under NEW file names (`*-bv.png`, `birdsvee.svg`, `icon-maskable-512-bv.png`) so Chrome re-fetches them. The old `icon-512-g.png` and `fikro-g.svg` now hold the new logo but are no longer referenced (the owner can delete them). `tools/make-icons.py` regenerates everything from `icon-192-g.png` (the only BirdsVee source). The installed icon only changes after Chrome updates the manifest: usually within a day, or uninstall and reinstall the app.
+
 ## 14.13: delete cloud data, per-user data (flag, OFF), legal pages
 - `DELETE /api/account` (same Access/ALLOWED_EMAILS check as the other routes, Origin checked like PUT) deletes the caller's
   `docs` row and all its `snapshots`, returns `{ok:true, deleted:{docs, snapshots}}`. Without PER_USER that is the shared

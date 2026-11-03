@@ -1,10 +1,10 @@
-/* BirdsVee service worker (1.0.0-beta, build 15). Rewritten 2 Nov 2026: the original sw.js lived only on the live server.
+/* BirdsVee service worker (1.0.0-beta, build 16). Rewritten 2 Nov 2026: the original sw.js lived only on the live server.
    Network first for the app files (so updates show at once), cache fallback when offline.
    /api/* (cloud sync) is never cached. */
 // CACHE follows the internal build number (APP_BUILD in js/app.js), not the user-facing version. Bump both together on every release.
-const CACHE = "fikro-b15";
+const CACHE = "fikro-b16";
 const SHELL = ["./", "index.html", "css/hark.css", "css/app.css", "js/app.js", "manifest.webmanifest",
-  "icons/icon-192-g.png", "icons/fikro-g.svg", "icons/favicon-32-g.png", "fonts/Geist-Variable.woff2",
+  "icons/icon-192-bv.png", "icons/birdsvee.svg", "icons/favicon-32-bv.png", "fonts/Geist-Variable.woff2",
   "privacy", "terms", "delete-account"]; // 14.13 F04: the legal pages work offline too (Pages serves them without .html)
 
 self.addEventListener("install", (e) => {

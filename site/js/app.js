@@ -2024,7 +2024,7 @@
   }
   function systemNotify(t, when) {
     if (!("Notification" in window) || Notification.permission !== "granted") return false;
-    const title = "BirdsVee: " + t.title, opts = { body: (when && when !== "now" ? "Starts " + when + " · " : "Due ") + fmtWhen(t, todayIso()), tag: "fikro-" + t.id, icon: "icons/icon-192-g.png", badge: "icons/favicon-32-g.png" };
+    const title = "BirdsVee: " + t.title, opts = { body: (when && when !== "now" ? "Starts " + when + " · " : "Due ") + fmtWhen(t, todayIso()), tag: "fikro-" + t.id, icon: "icons/icon-192-bv.png", badge: "icons/favicon-32-bv.png" };
     const direct = () => { try { new Notification(title, opts); } catch (e) {} };
     try {
       if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
@@ -5754,7 +5754,7 @@
       if (settings.briefNoted !== T && "Notification" in window && Notification.permission === "granted") {
         settings.briefNoted = T; saveSettings();
         const d = briefData(clock()), bn = settings.lang === "bn";
-        const title = bn ? "সকালের ব্রিফ" : "Morning brief", opts = { body: briefSummary(d, bn), tag: "fikro-brief", icon: "icons/icon-192-g.png", badge: "icons/favicon-32-g.png", data: { url: "/?action=brief" } };
+        const title = bn ? "সকালের ব্রিফ" : "Morning brief", opts = { body: briefSummary(d, bn), tag: "fikro-brief", icon: "icons/icon-192-bv.png", badge: "icons/favicon-32-bv.png", data: { url: "/?action=brief" } };
         try { navigator.serviceWorker.getRegistration().then((reg) => { if (reg && reg.showNotification) reg.showNotification(title, opts); else new Notification(title, opts); }, () => {}); } catch (e) { try { new Notification(title, opts); } catch (er) {} }
       }
       return;
@@ -5819,7 +5819,7 @@
   // one source of truth for the version; it is shown only at the bottom of Settings (.js-verfull), as small muted text.
   // APP_VERSION is the user-facing semver (1.0.0 at launch); APP_BUILD is the internal counter (continues after 14.14) and the
   // only number code may compare. sw.js CACHE = "fikro-b" + APP_BUILD.
-  const APP_VERSION = "1.0.0-beta", APP_BUILD = 15, APP_BUILT = "2026-11-03";
+  const APP_VERSION = "1.0.0-beta", APP_BUILD = 16, APP_BUILT = "2026-11-03";
   const BN_MON = ["জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"];
   const paintVer = () => $$(".js-verfull").forEach((e) => { const bn = settings.lang === "bn", d = new Date(APP_BUILT + "T12:00:00"); e.textContent = bn ? "BirdsVee " + bnDigits(APP_VERSION).replace("beta", "বিটা") + " (বিল্ড " + bnDigits(String(APP_BUILD)) + ") · আপডেট " + bnDigits(d.getDate() + " ") + BN_MON[d.getMonth()] + " " + bnDigits(String(d.getFullYear())) : "BirdsVee " + APP_VERSION + " (build " + APP_BUILD + ") · updated " + d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }); });
   paintVer();
