@@ -1,7 +1,7 @@
-/* BirdsVee service worker (v14.13). Rewritten 2 Nov 2026: the original sw.js lived only on the live server.
+/* BirdsVee service worker (v14.14). Rewritten 2 Nov 2026: the original sw.js lived only on the live server.
    Network first for the app files (so updates show at once), cache fallback when offline.
    /api/* (cloud sync) is never cached. */
-const CACHE = "fikro-v14.13";
+const CACHE = "fikro-v14.14";
 const SHELL = ["./", "index.html", "css/hark.css", "css/app.css", "js/app.js", "manifest.webmanifest",
   "icons/icon-192-g.png", "icons/fikro-g.svg", "icons/favicon-32-g.png", "fonts/Geist-Variable.woff2",
   "privacy", "terms", "delete-account"]; // 14.13 F04: the legal pages work offline too (Pages serves them without .html)

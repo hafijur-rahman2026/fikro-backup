@@ -5817,7 +5817,7 @@
     bn: ["সকালের ব্রিফ", "<p>প্রতিদিন ব্রিফের সময়ের পরে প্রথমবার BirdsVee খুললে দিনের ছোট সারাংশ পাবেন: সেরা ৩, সময় দেওয়া কাজ, আজ আর যা আছে, বাকি পড়া কাজ, পেমেন্ট আর বাজারের লিস্ট।</p><ul><li><b>সময় বদলাতে বা বন্ধ করতে:</b> সেটিংস → কাজ ও দ্বীন → সকালের ব্রিফ।</li><li><b>যেকোনো সময় খুলুন:</b> আজ স্ক্রিনের ☀ বাটন, বা <b>B</b> চাপুন।</li><li><b>BirdsVee বন্ধ থাকলেও মনে করাতে:</b> সেটিংস → ক্যালেন্ডারে প্রতিদিনের রিমাইন্ডার যোগ করুন। অ্যালার্টয় ট্যাপ করলে ব্রিফ খুলবে।</li><li>ব্রিফে কোনো কাজে ট্যাপ করলে এডিট করা যায়। <b>সব আজকে আনুন</b> বাকি কাজগুলো আজকে নিয়ে আসে।</li></ul>"] });
 
   // one source of truth: the version number below fills every .js-ver / .js-verfull in the UI
-  const APP_VERSION = "14.13", APP_BUILT = "2026-11-03";
+  const APP_VERSION = "14.14", APP_BUILT = "2026-11-03";
   $$(".js-ver").forEach((e) => { e.textContent = "v" + APP_VERSION; });
   const paintVer = () => $$(".js-verfull").forEach((e) => { const bn = settings.lang === "bn"; e.textContent = bn ? "BirdsVee ভার্সন " + bnDigits(APP_VERSION) + " · আপডেট " + bnDigits(APP_BUILT) : "BirdsVee version " + APP_VERSION + " · updated " + new Date(APP_BUILT + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }); });
   paintVer();
@@ -5961,7 +5961,7 @@
   syncApi = (() => {
     const L = (e, b) => (settings.lang === "bn" ? b : e);
     const fnv = (s) => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(16).padStart(8, "0"); };
-    const blank = () => ({ dev: "d" + Math.random().toString(36).slice(2, 10), enabled: true, base: 0, map: {}, scanned: false, dirty: false, skew: 0, last: 0, lastErr: "", fresh: false, allowBulk: false });
+    const blank = () => ({ dev: "d" + Math.random().toString(36).slice(2, 10), enabled: true, base: 0, map: {}, scanned: false, dirty: false, skew: 0, last: 0, lastErr: "", fresh: false, allowBulk: false, set: "", hold: "", holdV: 0 });
     let meta, busy = false, again = false, timer = 0, status = "idle", unavailable = false, lastPull = 0, applying = false;
     let epoch = 0, blocked = null, snapBusy = false; // epoch: bumped by a local reset so a sync already in flight can't write the old side table back
     const loadMeta = () => { try { const m = JSON.parse(store.get(SYNC_KEY) || "null"); meta = m && m.map ? Object.assign(blank(), m) : meta || blank(); } catch (e) { meta = meta || blank(); } return meta; };
@@ -6079,11 +6079,24 @@
       });
       return kill >= 5 && kill >= 0.9 * live ? { kill, live } : null;
     }
+    // 14.14: "Signed in as <email>" in Settings, asked once per session (only when sync is on and the device is online). Hidden if it fails.
+    let who = "", whoAsked = false;
+    function whoOnce() {
+      if (whoAsked) return; whoAsked = true;
+      call("GET", null, "api/whoami").then((r) => { if (r.status === 200 && r.j && typeof r.j.email === "string" && r.j.email) { who = r.j.email; paint(); } }, () => {});
+    }
     const halt = (code) => { const e = new Error(code); e.code = code; return e; };
     async function run(why) {
       loadMeta();
       if (!meta.enabled || unavailable || delBusy || !/^https?:$/.test(location.protocol)) return paint();
       if (!navigator.onLine) { status = "offline"; return paint(); }
+      whoOnce();
+      if (meta.hold) { // 14.14: waiting for the user's choice. Nothing is merged, sent or changed; only the label/emptiness of the new copy is refreshed (a read).
+        status = "switched"; paint();
+        const ep0 = epoch;
+        try { const g = await call("GET"); if (ep0 === epoch && g.status === 200 && typeof g.j.set === "string" && g.j.set) { loadMeta(); if (meta.hold && meta.set && g.j.set === meta.set) { delete meta.hold; delete meta.holdV; saveMeta(); schedule(0); return paint(); } if (meta.hold) { meta.hold = g.j.set; meta.holdV = g.j.version || 0; saveMeta(); } } } catch (e) { /* offline or signed out: keep waiting */ }
+        return paint();
+      }
       if (busy) { again = true; return; }
       if (pending()) { schedule(4000); return; }
       busy = true; status = "busy"; paint();
@@ -6097,6 +6110,12 @@
           if (g.status !== 200) throw new Error("server " + g.status);
           if (g.j.serverTime) meta.skew = Math.round(g.j.serverTime - (t1 + Date.now()) / 2);
           lastPull = Date.now();
+          // 14.14: the cloud's data set label. A different label (the server went from one shared copy to one copy per account,
+          // or the account changed) is a switch, not a deletion: hold sync and let the user choose. Devices from 14.11-14.13
+          // have no label and count as "main" once they have synced.
+          const srv = typeof g.j.set === "string" ? g.j.set : "", known = meta.set || (meta.base > 0 ? "main" : "");
+          if (srv && known && srv !== known) { const e = halt("switched"); e.set = srv; e.ver = g.j.version || 0; throw e; }
+          if (srv) meta.set = srv;
           // F03 (14.13): the cloud copy is gone although this device had synced with it: it was deleted (Settings >
           // "Delete my cloud data" on some device). Don't upload everything again; turn sync off here and say so.
           if (!g.j.doc && !g.j.version && meta.base > 0) throw halt("gone");
@@ -6117,12 +6136,17 @@
           if (p.status === 409) continue; // someone else saved first: pull again and merge
           if (p.status === 413) throw new Error(L("Too much data for one cloud copy", "ক্লাউডে রাখার জন্য ডেটা বেশি বড়"));
           if (p.status !== 200 || !p.j.ok) throw new Error("server " + p.status);
+          if (p.j.set) meta.set = p.j.set;
           meta.base = p.j.version; meta.dirty = false; meta.allowBulk = false; saveMeta();
           break;
         }
         blocked = null; meta.last = Date.now(); meta.lastErr = ""; saveMeta(); status = meta.dirty ? "pending" : "ok";
       } catch (e) {
         if (e.code === "reset") { /* localReset() already set the status */ }
+        else if (e.code === "switched") {
+          meta.hold = e.set; meta.holdV = e.ver; status = "switched"; saveMeta();
+          if (!meta.noted) { meta.noted = 1; saveMeta(); try { toast(L("Your cloud copy is now separate for each account. Open Settings to choose what to do with this device's data.", "এখন প্রতিটি অ্যাকাউন্টের ক্লাউড কপি আলাদা। এই ডিভাইসের ডেটা নিয়ে কী করবেন তা সেটিংসে বেছে নিন।"), L("Open Settings", "সেটিংস খুলুন"), openSettings, 12000); } catch (x) {} }
+        }
         else if (e.code === "gone") { localReset(false); meta.gone = 1; saveMeta(); } // data on this device is kept
         else if (e.code === "blocked") status = "blocked"; // nothing sent; the device and the cloud keep their data
         else if (e.code === "unavailable") { unavailable = true; status = "unavailable"; }
@@ -6139,6 +6163,10 @@
     const ago = (ms) => { const s = Math.max(0, Math.round((Date.now() - ms) / 1000)); if (s < 60) return L("just now", "এইমাত্র"); const m = Math.round(s / 60); if (m < 60) return L(m + " min ago", bnDigits(String(m)) + " মিনিট আগে"); const h = Math.round(m / 60); if (h < 48) return L(h + " h ago", bnDigits(String(h)) + " ঘণ্টা আগে"); return new Date(ms).toLocaleDateString("en-GB", { day: "numeric", month: "short" }); };
     function text() {
       if (!/^https?:$/.test(location.protocol)) return L("Cloud sync works when BirdsVee is opened from its website.", "ওয়েবসাইট থেকে BirdsVee খুললে ক্লাউড সিঙ্ক চলে।");
+      if (meta.hold) return meta.holdV > 0
+        ? L("BirdsVee now keeps a separate cloud copy for each account. Your account already has a cloud copy (from another device). Everything on this device is kept and nothing was uploaded.", "BirdsVee এখন প্রতিটি অ্যাকাউন্টের জন্য আলাদা ক্লাউড কপি রাখে। আপনার অ্যাকাউন্টে (অন্য ডিভাইস থেকে) আগেই একটি ক্লাউড কপি আছে। এই ডিভাইসের সবকিছু রাখা আছে এবং কিছুই আপলোড হয়নি।")
+        : L("BirdsVee now keeps a separate cloud copy for each account. Your account's cloud copy is new and empty. Everything on this device is kept and nothing was uploaded.", "BirdsVee এখন প্রতিটি অ্যাকাউন্টের জন্য আলাদা ক্লাউড কপি রাখে। আপনার অ্যাকাউন্টের ক্লাউড কপি নতুন ও খালি। এই ডিভাইসের সবকিছু রাখা আছে এবং কিছুই আপলোড হয়নি।");
+      if (!meta.enabled && meta.kept) return L("Sync is off on this device. Everything here is kept and nothing was uploaded. Turn sync on to upload this device's data to your account's own cloud copy.", "এই ডিভাইসে সিঙ্ক বন্ধ। এখানকার সবকিছু রাখা আছে এবং কিছুই আপলোড হয়নি। আপনার অ্যাকাউন্টের নিজস্ব ক্লাউড কপিতে এই ডিভাইসের ডেটা আপলোড করতে সিঙ্ক চালু করুন।");
       if (!meta.enabled && meta.gone) return L("Your cloud data was deleted, so sync was turned off on this device. Your data here is kept. Turn sync on to start a new cloud copy from this device.", "আপনার ক্লাউড ডেটা মুছে ফেলা হয়েছে, তাই এই ডিভাইসে সিঙ্ক বন্ধ করা হয়েছে। এখানকার ডেটা থেকে গেছে। এই ডিভাইস থেকে নতুন ক্লাউড কপি শুরু করতে সিঙ্ক চালু করুন।");
       if (!meta.enabled) return L("Off on this device. Changes stay here only.", "এই ডিভাইসে বন্ধ। পরিবর্তন শুধু এখানে থাকে।");
       if (status === "unavailable") return L("Cloud sync isn't available on this address.", "এই ঠিকানায় ক্লাউড সিঙ্ক নেই।");
@@ -6155,7 +6183,11 @@
       const el = $("sSyncTxt"); if (!el) return;
       el.textContent = text();
       const tg = $("sSyncOn"); if (tg) tg.checked = !!meta.enabled;
-      const b = $("sSyncNow"); if (b) { b.disabled = !meta.enabled || status === "busy"; b.textContent = L("Sync now", "এখনই সিঙ্ক"); }
+      const wh = $("sSyncWho"); if (wh) { wh.hidden = !(who && meta.enabled); wh.textContent = who ? L("Signed in as ", "সাইন-ইন করা আছে: ") + who : ""; }
+      const sw2 = $("sSyncSw"); if (sw2) sw2.hidden = !meta.hold;
+      const su = $("sSwUp"); if (su) su.textContent = meta.holdV > 0 ? L("Join my account's cloud copy", "আমার অ্যাকাউন্টের ক্লাউড কপিতে যোগ দিন") : L("Upload this device's data to my account", "আমার অ্যাকাউন্টে এই ডিভাইসের ডেটা আপলোড করুন");
+      const sk = $("sSwKeep"); if (sk) sk.textContent = L("Keep it on this device only", "শুধু এই ডিভাইসে রাখুন");
+      const b = $("sSyncNow"); if (b) { b.disabled = !meta.enabled || !!meta.hold || status === "busy"; b.textContent = L("Sync now", "এখনই সিঙ্ক"); }
       const lb = $("sSyncLbl"); if (lb) lb.textContent = L("Sync this device", "এই ডিভাইস সিঙ্ক করুন");
       const h = $("sSyncH"); if (h) h.textContent = L("Cloud sync", "ক্লাউড সিঙ্ক");
       const n = $("sSyncNote"); if (n) n.textContent = L("Tasks, notes, plans, payments, lists and your name/prayer settings sync between your devices. Note images stay on each device.", "কাজ, নোট, পরিকল্পনা, পেমেন্ট, তালিকা আর নাম/নামাজের সেটিং আপনার ডিভাইসগুলোর মধ্যে সিঙ্ক হয়। নোটের ছবি প্রতিটি ডিভাইসেই থাকে।");
@@ -6176,7 +6208,22 @@
       status = "idle"; paint();
     }
     if ($("sSyncNow")) $("sSyncNow").onclick = () => { unavailable = false; run("button"); };
-    if ($("sSyncOn")) $("sSyncOn").onchange = function () { loadMeta(); meta.enabled = this.checked; if (meta.enabled) delete meta.gone; saveMeta(); paint(); if (meta.enabled) run("toggle"); };
+    /* 14.14: the two choices after a data-set switch (see "switched" in run()). Both start the side table over (localReset), so
+       nothing is merged or deleted by the switch itself: (a) turns sync on and this device joins the account's copy like a new
+       device (its items go up / are merged in, nothing is deleted); (b) keeps everything here with sync off, ready to upload later. */
+    if ($("sSwUp")) $("sSwUp").onclick = () => {
+      loadMeta(); if (!meta.hold) return;
+      const join = meta.holdV > 0;
+      if (!confirm(join
+        ? L("Join your account's cloud copy? This device's items are merged into it. Nothing is deleted on this device or in the cloud.", "আপনার অ্যাকাউন্টের ক্লাউড কপিতে যোগ দেবেন? এই ডিভাইসের আইটেম তাতে মেশানো হবে। এই ডিভাইসে বা ক্লাউডে কিছুই মোছা হবে না।")
+        : L("Upload this device's data to your account's new cloud copy? Nothing is deleted on this device or anywhere else.", "আপনার অ্যাকাউন্টের নতুন ক্লাউড কপিতে এই ডিভাইসের ডেটা আপলোড করবেন? এই ডিভাইসে বা অন্য কোথাও কিছুই মোছা হবে না।"))) return;
+      localReset(true); run("switch");
+    };
+    if ($("sSwKeep")) $("sSwKeep").onclick = () => {
+      loadMeta(); if (!meta.hold) return;
+      const lbl = meta.hold; localReset(false); meta.set = lbl; meta.kept = 1; saveMeta(); paint();
+    };
+    if ($("sSyncOn")) $("sSyncOn").onchange = function () { loadMeta(); meta.enabled = this.checked; if (meta.enabled) { delete meta.gone; delete meta.kept; } saveMeta(); paint(); if (meta.enabled) run("toggle"); };
     if ($("sSyncForce")) $("sSyncForce").onclick = () => {
       if (!confirm(L("Send anyway? The items deleted on this device are then removed from the cloud and from your other devices at their next sync. The cloud keeps daily snapshots for 30 days.", "তবুও পাঠাবেন? এই ডিভাইসে মোছা আইটেমগুলো তখন ক্লাউড থেকে আর পরের সিঙ্কে অন্য ডিভাইস থেকেও মুছে যাবে। ক্লাউডে ৩০ দিনের দৈনিক স্ন্যাপশট থাকে।"))) return;
       loadMeta(); meta.allowBulk = true; saveMeta(); run("force");
@@ -6234,6 +6281,7 @@
     const snapDate = (day) => { const d = new Date(day + "T00:00:00Z"); return isNaN(d) ? day : d.toLocaleDateString(settings.lang === "bn" ? "bn-BD" : "en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short", year: "numeric" }); };
     function snapBlocker() {
       if (!/^https?:$/.test(location.protocol)) return L("Snapshots are available when BirdsVee is opened from its website.", "ওয়েবসাইট থেকে BirdsVee খুললে স্ন্যাপশট পাওয়া যায়।");
+      if (meta.hold) return L("Choose what to do with this device's data first (see above).", "আগে এই ডিভাইসের ডেটা নিয়ে কী করবেন তা বেছে নিন (উপরে দেখুন)।");
       if (!meta.enabled) return L("Turn on sync for this device to restore a cloud snapshot.", "ক্লাউড স্ন্যাপশট ফেরত আনতে এই ডিভাইসে সিঙ্ক চালু করুন।");
       if (!navigator.onLine || status === "offline") return L("You're offline. Connect to the internet to restore a cloud snapshot.", "আপনি অফলাইনে। ক্লাউড স্ন্যাপশট ফেরত আনতে ইন্টারনেটে যুক্ত হন।");
       if (status === "signin") return L("Sign-in needed. Reload BirdsVee to sign in, then try again.", "সাইন-ইন দরকার। BirdsVee রিলোড করে সাইন-ইন করুন, তারপর আবার চেষ্টা করুন।");

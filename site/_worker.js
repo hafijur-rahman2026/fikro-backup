@@ -1,4 +1,4 @@
-/* Fikro server (Cloudflare Pages, advanced mode). v14.13, 3 Nov 2026.
+/* Fikro server (Cloudflare Pages, advanced mode). v14.14, 3 Nov 2026.
    - /api/sync           GET latest copy, PUT a new copy (optimistic: baseVersion must match)
    - /api/sync/snapshots GET list of daily snapshots (last 30 days)
    - /api/sync/snapshot?day=YYYY-MM-DD  GET one snapshot (for a manual restore)
@@ -12,6 +12,7 @@
    (or the lowercased email when there is no sub), taken from the verified token only, never from the request.
    OWNER_EMAIL (only with PER_USER = "1"): the first time that person calls and has no row yet, the "main" row and its
    snapshots are copied to their row, once (recorded in owner_copy). "main" itself is left as it is.
+   14.14: GET/PUT/whoami also return `set` (see setLabel). The preview runs with PER_USER = "1" and no OWNER_EMAIL.
    Env: DB (D1), ACCESS_TEAM_DOMAIN (e.g. hafijur00.cloudflareaccess.com), ACCESS_AUD (app audience tag),
         ALLOWED_EMAILS (comma separated), PER_USER, OWNER_EMAIL. ACCESS_CERTS_URL is only for local tests. No secrets needed. */
 const MAX_BYTES = 1900000; // D1 row limit is 2 MB; we store gzip, so the raw JSON can be far bigger
@@ -19,6 +20,14 @@ const KEEP_DAYS = 30;
 const MAIN = "main";
 const perUser = (env) => String(env.PER_USER || "").trim() === "1";
 const docId = (env, auth) => (perUser(env) ? "u:" + (auth.sub || auth.email) : MAIN);
+
+/* 14.14: a short, stable, non-secret label of the data set a caller is on ("main", or "u-" + 16 hex of SHA-256 of the row id).
+   The app stores it to notice that its data set changed (e.g. the server went from shared to per-user). Never read from the client. */
+const setLabel = async (id) => {
+  if (id === MAIN) return "main";
+  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(id)));
+  return "u-" + Array.from(h.slice(0, 8), (b) => b.toString(16).padStart(2, "0")).join("");
+};
 
 const json = (obj, status = 200, extra = {}) => new Response(JSON.stringify(obj), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", ...extra } });
 
@@ -95,12 +104,13 @@ async function handleApi(req, env, url) {
   const path = url.pathname.replace(/\/+$/, "");
   const now = Date.now();
   const DOC = docId(env, auth); // "main", or the caller's own row with PER_USER = "1"
+  const SET = await setLabel(DOC);
   await ownerCopy(env, auth, DOC);
   if (path === "/api/sync" && req.method === "GET") {
     const row = await env.DB.prepare("SELECT version, updated_at, device, body FROM docs WHERE id = ?").bind(DOC).first();
-    if (!row) return json({ version: 0, updatedAt: 0, serverTime: now, doc: null });
+    if (!row) return json({ version: 0, updatedAt: 0, serverTime: now, doc: null, set: SET });
     const doc = JSON.parse(await gunzip(toBytes(row.body)));
-    return json({ version: row.version, updatedAt: row.updated_at, device: row.device, serverTime: now, doc });
+    return json({ version: row.version, updatedAt: row.updated_at, device: row.device, serverTime: now, doc, set: SET });
   }
   if (path === "/api/sync" && req.method === "PUT") {
     const origin = req.headers.get("origin");
@@ -115,7 +125,7 @@ async function handleApi(req, env, url) {
     if (packed.byteLength > MAX_BYTES) return json({ error: "too big", bytes: packed.byteLength }, 413);
     const cur = await env.DB.prepare("SELECT version, body FROM docs WHERE id = ?").bind(DOC).first();
     const curV = cur ? cur.version : 0;
-    if (curV !== base) return json({ error: "conflict", version: curV, serverTime: now }, 409);
+    if (curV !== base) return json({ error: "conflict", version: curV, serverTime: now, set: SET }, 409);
     let res;
     if (!cur) res = await env.DB.prepare("INSERT OR IGNORE INTO docs (id, version, updated_at, device, email, body) VALUES (?, 1, ?, ?, ?, ?)").bind(DOC, now, device, auth.email, packed).run();
     else res = await env.DB.prepare("UPDATE docs SET version = version + 1, updated_at = ?, device = ?, email = ?, body = ? WHERE id = ? AND version = ?").bind(now, device, auth.email, packed, DOC, base).run();
@@ -127,7 +137,7 @@ async function handleApi(req, env, url) {
       env.DB.prepare("INSERT OR IGNORE INTO snapshots (id, day, version, created_at, body) VALUES (?, ?, ?, ?, ?)").bind(DOC, day, cur ? curV : 1, now, cur ? toBytes(cur.body) : packed),
       env.DB.prepare("DELETE FROM snapshots WHERE id = ? AND day < ?").bind(DOC, dhakaDay(now - KEEP_DAYS * 864e5))
     ]);
-    return json({ ok: true, version: base + 1, updatedAt: now, serverTime: now, bytes: packed.byteLength });
+    return json({ ok: true, version: base + 1, updatedAt: now, serverTime: now, bytes: packed.byteLength, set: SET });
   }
   if (path === "/api/sync/snapshots" && req.method === "GET") {
     const r = await env.DB.prepare("SELECT day, version, created_at, length(body) AS bytes FROM snapshots WHERE id = ? ORDER BY day DESC").bind(DOC).all();
@@ -153,7 +163,7 @@ async function handleApi(req, env, url) {
     const n = (r) => (r && r.meta && r.meta.changes) || 0;
     return json({ ok: true, deleted: { docs: n(res[0]), snapshots: n(res[1]) }, serverTime: now });
   }
-  if (path === "/api/whoami" && req.method === "GET") return json({ email: auth.email, perUser: perUser(env), serverTime: now });
+  if (path === "/api/whoami" && req.method === "GET") return json({ email: auth.email, perUser: perUser(env), serverTime: now, set: SET });
   return json({ error: "not found" }, 404);
 }
 

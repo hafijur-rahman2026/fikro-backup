@@ -26,7 +26,7 @@
 - `PER_USER` (Pages variable, default unset = OFF). OFF: exactly as before, one `main` row for all `ALLOWED_EMAILS`.
   `PER_USER=1`: each identity gets its own row `u:<Access JWT sub>` (or `u:<lowercased email>` if the token has no sub).
   The id is taken from the verified token only. The `main` row is not read, changed or deleted in this mode.
-  Turning it on makes existing devices see an empty cloud: they switch sync off (see above) unless the owner copy runs.
+  Turning it on makes existing devices see an empty cloud. (14.13: they switched sync off. From 14.14 they hold and ask, see the 14.14 section.)
 - `OWNER_EMAIL` (optional, only with `PER_USER=1`): the first call from that email while it has no row yet copies the `main`
   row and its snapshots to the owner's row once (recorded in table `owner_copy`; never repeated, also not after a delete).
   **Not enabled anywhere. Needs the owner's approval before PER_USER or OWNER_EMAIL are set.**
@@ -40,6 +40,25 @@
 - Static pages served by the worker's asset fallback: `/privacy`, `/terms`, `/delete-account` (files `privacy.html`, `terms.html`,
   `delete-account.html`; behind Access on the preview). Linked from Settings and Help, cached by the service worker.
   Privacy/Terms carry a DRAFT line at the top until the owner approves them; the contact email is a placeholder.
+
+## 14.14: per-user data ON for the preview, safe switch, public legal pages
+- Owner decisions: sign-in with Google through Cloudflare Access (configure Google as an identity provider on the Access app; nothing
+  in the app), public legal pages, support email mdhafijur.tech@gmail.com, per-user data. **Set `PER_USER=1` on the preview.
+  Do not set `OWNER_EMAIL`** (the code stays, off): the shared `main` copy is copied to nobody and is never read, changed or deleted
+  in per-user mode. A new user's account is seeded by their first device, which uploads the built-in example items.
+- `GET /api/sync`, the PUT response and `/api/whoami` also return `set`: `"main"` (shared mode) or `"u-"` + first 16 hex of
+  SHA-256 of the row id. Non-secret; the client never sends it. No schema change.
+- Client safe switch: the side table (`fikro-sync-v1`) now stores `set`. A device that synced before (base > 0, no `set` = 14.11-14.13
+  = "main") and then gets a different `set` is NOT treated as a deletion: sync is held (`meta.hold`, status "switched", `meta.enabled`
+  unchanged); nothing is merged, uploaded, changed or deleted anywhere. Settings > Cloud sync explains it and offers
+  (a) "Upload this device's data to my account" ("Join my account's cloud copy" if that copy already has data): side table reset
+  like "Get the cloud copy back", then a normal first sync (nothing deleted); (b) "Keep it on this device only": side table reset,
+  new label adopted, sync turned off (data kept); turning sync on later does the normal first sync. A one-time toast points to Settings.
+  A real deletion within the same set still shows the 14.13 "cloud data was deleted" behaviour. Brand-new devices just adopt the label.
+- Settings > Cloud sync shows "Signed in as <email>" (from `/api/whoami`, once per session, hidden if it fails).
+- Legal pages (`privacy`, `terms`, `delete-account`, new `legal-index`) are self-contained (inline CSS, no images/fonts/scripts, links only
+  among themselves, a mailto and #anchors), so the same four files can be published on a separate public site without sign-in
+  (index = `legal-index.html`). The DRAFT line stays until the owner approves.
 
 ## Preview (new, separate from live)
 Resources (all free tier, all new):

@@ -45,6 +45,9 @@ try {
   const H = { "cf-access-jwt-assertion": tok };
   let r = await api("GET", null, H), j = await r.json();
   ok("api: empty GET -> version 0", r.status === 200 && j.version === 0 && j.doc === null, JSON.stringify(j));
+  ok("api (shared mode): GET returns set 'main'", j.set === "main", JSON.stringify(j));
+  j = await (await fetch(BASE + "/api/whoami", { headers: H })).json();
+  ok("api (shared mode): whoami has the email and set 'main'", j.email === EMAIL && j.set === "main" && j.perUser === false, JSON.stringify(j));
   r = await api("PUT", { baseVersion: 0, device: "t", doc: doc0("A") }, H); j = await r.json();
   ok("api: PUT base 0 -> version 1", r.status === 200 && j.version === 1, JSON.stringify(j));
   r = await api("PUT", { baseVersion: 0, device: "t", doc: doc0("B") }, H);
@@ -84,9 +87,10 @@ try {
     const miss = keys.filter((re) => !re.test(src)).map(String);
     ok("F13: storage keys, sync doc 'app: fikro' and window.Fikro unchanged in app.js", miss.length === 0, miss.join(" "));
     const sw = fs.readFileSync(path.join(ROOT, "site/sw.js"), "utf8");
-    ok("version: sw.js cache is fikro-v14.13 and keeps the legal pages", /const CACHE = "fikro-v14\.13"/.test(sw) && /"privacy", "terms", "delete-account"/.test(sw));
+    ok("version: sw.js cache is fikro-v14.14 and keeps the legal pages", /const CACHE = "fikro-v14\.14"/.test(sw) && /"privacy", "terms", "delete-account"/.test(sw));
     const html = fs.readFileSync(path.join(ROOT, "site/index.html"), "utf8");
-    ok("version: no v14.12 left in index.html", !/14\.12/.test(html) && /v14\.13/.test(html));
+    ok("version: no v14.13 left in index.html", !/14\.13/.test(html) && /v14\.14/.test(html));
+    ok("version: APP_VERSION 14.14 / APP_BUILT 2026-11-03", /const APP_VERSION = "14\.14", APP_BUILT = "2026-11-03"/.test(src));
   }
   // reset to empty for the browser tests
   execFileSync(WR, ["d1", "execute", "fikro-preview-db", "--local", "--persist-to", TMP, "--command", "DELETE FROM docs; DELETE FROM snapshots;"], { cwd: ROOT, stdio: "pipe" });
@@ -111,8 +115,9 @@ try {
   const fixture = fs.readFileSync(path.join(ROOT, "tests/fixtures/test-backup.json"), "utf8");
 
   const A = await device("A");
-  ok("boot A (empty storage): example data + v14.13", await A.page.evaluate(() => Fikro.release === "14.13" && Fikro.state().tasks.length > 0 && Fikro.state().tasks.every((t) => /^ex-/.test(t.id))
-    && document.querySelector(".js-ver").textContent === "v14.13" && /14\.13/.test(document.querySelector(".js-verfull").textContent)));
+  ok("boot A (empty storage): example data + v14.14", await A.page.evaluate(() => Fikro.release === "14.14" && Fikro.state().tasks.length > 0 && Fikro.state().tasks.every((t) => /^ex-/.test(t.id))
+    && document.querySelector(".js-ver").textContent === "v14.14" && /14\.14/.test(document.querySelector(".js-verfull").textContent)));
+  ok("A: Settings shows 'Signed in as' with the test email", await A.page.waitForFunction((e) => { const w = document.getElementById("sSyncWho"); return !!w && !w.hidden && w.textContent === "Signed in as " + e; }, { timeout: 15000 }, EMAIL).then(() => true, () => false), await A.page.evaluate(() => document.getElementById("sSyncWho").outerHTML));
   ok("A: empty cloud, first sync ok", await settle(A.page));
   A.page.on("dialog", (d) => d.accept());
   await A.page.evaluate((t) => Fikro.importJSON(t, "replace"), fixture);
@@ -475,14 +480,27 @@ try {
     const pages = [["privacy", /<h1 id="title">Privacy policy<\/h1>/, /গোপনীয়তা নীতি/], ["terms", /<h1 id="title">Terms of use<\/h1>/, /ব্যবহারের শর্তাবলি/], ["delete-account", /<h1 id="title">Delete your account and data<\/h1>/, /অ্যাকাউন্ট ও ডেটা মোছা/]];
     for (const [p, h1, hbn] of pages) {
       const r = await fetch(BASE + "/" + p), t = await r.text();
-      ok("F04 /" + p + ": 200 with its heading, Bangla section and the contact placeholder", r.status === 200 && h1.test(t) && hbn.test(t) && t.includes("[contact email to be confirmed]") && /<section lang="bn"/.test(t), r.status + " " + t.slice(0, 120));
+      ok("F04 /" + p + ": 200 with its heading, Bangla section and the support mailto", r.status === 200 && h1.test(t) && hbn.test(t) && !t.includes("[contact email") && (t.match(/href="mailto:mdhafijur\.tech@gmail\.com"/g) || []).length >= 1 && /<section lang="bn"/.test(t), r.status + " " + t.slice(0, 120));
       ok("F04 /" + p + ": no external resources", !/(src|href)="(https?:)?\/\//i.test(t) && !/url\((["']?)(https?:)?\/\//i.test(t));
+      ok("14.14 /" + p + ": DRAFT line kept; self-contained (only links among the legal pages, mailto, #anchors; no src, no url())",
+        (p === "delete-account" || /class="draft"[^>]*>DRAFT/.test(t)) && !/\ssrc=/i.test(t) && !/url\(/i.test(t) && !/<link /i.test(t) && !/<script/i.test(t)
+        && (t.match(/href="([^"]*)"/g) || []).every((h) => /^href="(#[\w-]*|mailto:mdhafijur\.tech@gmail\.com|(privacy|terms|delete-account|legal-index)(\.html)?)"$/.test(h)),
+        (t.match(/href="([^"]*)"/g) || []).join(" "));
       const r2 = await fetch(BASE + "/" + p + ".html");
       ok("F04 /" + p + ".html also works", r2.status === 200 && h1.test(await r2.text()), String(r2.status));
     }
     const pt = await (await fetch(BASE + "/privacy")).text();
     ok("F04 privacy: draft line, date, 30-day snapshots, link to delete-account", /class="draft"[^>]*>DRAFT/.test(pt) && pt.includes("Last updated 3 November 2026") && /30 days/.test(pt) && /href="delete-account"/.test(pt) && /Note images are stored on the device only/.test(pt) && /no third-party analytics/i.test(pt));
     ok("F04 terms: draft line", /class="draft"[^>]*>DRAFT/.test(await (await fetch(BASE + "/terms")).text()));
+    {
+      const da = await (await fetch(BASE + "/delete-account")).text();
+      ok("14.14 privacy: Google or one-time code, Cloudflare learns the email, private copy per account", /Google sign-in or a one-time code/.test(pt) && /learn the email address/.test(pt) && /own private cloud copy/.test(pt) && /গোপনীয়তা নীতি/.test(pt) && /এককালীন কোড/.test(pt));
+      ok("14.14 delete-account: in-app path, email route, only the requester's data", /Settings &gt; Backup &gt; Cloud sync/.test(da) && /Delete my cloud data/.test(da) && /mailto:mdhafijur\.tech@gmail\.com/.test(da) && /nobody else's/.test(da) && /Other users' data is never touched/.test(da) && /অন্য ব্যবহারকারীর ডেটায়/.test(da));
+      const li = await fetch(BASE + "/legal-index"), lt = await li.text(), li2 = await fetch(BASE + "/legal-index.html");
+      const hr = (lt.match(/href="([^"]*)"/g) || []).map((h) => h.slice(6, -1));
+      ok("14.14 legal-index: 200 (also .html), links the three pages, EN + BN, self-contained", li.status === 200 && li2.status === 200 && ["privacy", "terms", "delete-account"].every((p) => hr.includes(p))
+        && hr.every((h) => /^(privacy|terms|delete-account|mailto:mdhafijur\.tech@gmail\.com)$/.test(h)) && !/\ssrc=|url\(|<link |<script/i.test(lt) && /<section lang="bn"/.test(lt) && /BirdsVee · Privacy, Terms, Delete account/.test(lt), hr.join(" "));
+    }
     const L = await local("L1");
     await L.page.evaluate(() => document.querySelector(".js-settings").click()); await sleep(300);
     const sl = await L.page.evaluate(() => ["sPrivacy", "sTerms", "sDelAcct"].map((id) => { const a = document.getElementById(id); return a ? a.href : ""; }));
@@ -581,6 +599,148 @@ try {
     ok("examples sync: cleared on E1, sent as deletes of the examples only (not held back)", s1 && (await E1.page.evaluate(() => Fikro.sync().status())) === "ok", await E1.page.evaluate(() => Fikro.sync().text()));
     ok("examples sync: E2 and the cloud lose the examples, keep the real task", (await exN(E2.page)) === "0,0,0,0,0" && cloudEx === "0,0,0,0,0" && (await titles(E2.page)).join() === "TEST real on E2" && cj.doc.data.tasks.some((t) => t.id === "own-e2"), (await exN(E2.page)) + " cloud " + cloudEx + " " + (await titles(E2.page)).join());
     await E1.ctx.close(); await E2.ctx.close();
+  }
+
+  /* ---------- 14. 14.14: per-user isolation (HTTP only; PER_USER = 1, no OWNER_EMAIL) ---------- */
+  const PORT3 = +(process.env.PORT3 || 8793), BASE3 = "http://127.0.0.1:" + PORT3;
+  const UA = "iso-a@example.com", UB = "iso-b@example.com", UD = "seed-d@example.com", UE = "switch-e@example.com";
+  const qrows = (sql) => { const out = execFileSync(WR, ["d1", "execute", "fikro-preview-db", "--local", "--persist-to", TMP, "--json", "--command", sql], { cwd: ROOT, stdio: "pipe" }).toString(); return JSON.parse(out.slice(out.indexOf("[")))[0].results; };
+  const mainState = () => JSON.stringify([qrows("SELECT id, version, updated_at, device, email, length(body) AS n FROM docs WHERE id = 'main'"), qrows("SELECT day, version, length(body) AS n FROM snapshots WHERE id = 'main' ORDER BY day")]);
+  {
+    await stopDev(dev);
+    dev = await startDev(PORT3, [EMAIL, UA, UB, UD, UE].join(","), ["PER_USER=1"]);
+    const mainBefore14 = mainState();
+    ok("isolation: the shared 'main' row exists before the per-user tests", JSON.parse(mainBefore14)[0].length === 1, mainBefore14);
+    const hd = (e, o) => ({ "cf-access-jwt-assertion": iss.mint(e, o) });
+    const HA = hd(UA), HB = hd(UB);
+    const S = (method, h, body, q = "") => fetch(BASE3 + "/api/sync" + q, { method, headers: { "content-type": "application/json", ...h }, body: body ? JSON.stringify(body) : undefined });
+    const ga = await (await S("GET", HA)).json(), gb = await (await S("GET", HB)).json();
+    ok("isolation: 'set' is u- + 16 hex, differs between A and B, never 'main'", /^u-[0-9a-f]{16}$/.test(ga.set) && /^u-[0-9a-f]{16}$/.test(gb.set) && ga.set !== gb.set, JSON.stringify([ga.set, gb.set]));
+    ok("isolation: both start empty (no 'main' copy for anyone)", ga.version === 0 && ga.doc === null && gb.version === 0 && gb.doc === null);
+    let r = await S("PUT", HA, { baseVersion: 0, device: "a", doc: doc0("iso A") }), j = await r.json();
+    ok("isolation: A PUT -> version 1 and the same set as A's GET", r.status === 200 && j.version === 1 && j.set === ga.set, JSON.stringify(j));
+    ok("isolation: A's set is stable across calls and whoami", (await (await S("GET", HA)).json()).set === ga.set && (await (await fetch(BASE3 + "/api/whoami", { headers: HA })).json()).set === ga.set);
+    j = await (await fetch(BASE3 + "/api/whoami", { headers: HB })).json();
+    ok("isolation: whoami for B", j.email === UB && j.set === gb.set && j.perUser === true, JSON.stringify(j));
+    ok("isolation: B still sees nothing of A's", (await (await S("GET", HB)).json()).version === 0);
+    // B writes while trying to pick the row: body id, docId and query string are ignored
+    r = await S("PUT", HB, { id: "main", docId: "u:test-whatever", set: ga.set, baseVersion: 0, device: "b", doc: doc0("iso B") }, "?id=main&set=" + ga.set + "&docId=" + encodeURIComponent("u:" + UA)); j = await r.json();
+    ok("isolation: B PUT with forged ids lands in B's own row; response set is B's", r.status === 200 && j.version === 1 && j.set === gb.set, JSON.stringify(j));
+    const a1 = await (await S("GET", HA, null, "?id=main")).json(), b1 = await (await S("GET", HB, null, "?id=" + encodeURIComponent("u:" + UA))).json();
+    ok("isolation: A and B each read only their own copy (A unchanged by B's PUT)", a1.version === 1 && a1.doc.data.tasks[0].title === "iso A" && b1.version === 1 && b1.doc.data.tasks[0].title === "iso B");
+    const sa = await (await fetch(BASE3 + "/api/sync/snapshots", { headers: HA })).json(), sb = await (await fetch(BASE3 + "/api/sync/snapshots", { headers: HB })).json();
+    ok("isolation: snapshot lists are separate (one each)", sa.snapshots.length === 1 && sb.snapshots.length === 1, JSON.stringify([sa, sb]));
+    const day = sa.snapshots[0].day;
+    const fa = await (await fetch(BASE3 + "/api/sync/snapshot?day=" + day + "&id=main", { headers: HA })).json(), fb = await (await fetch(BASE3 + "/api/sync/snapshot?day=" + day, { headers: HB })).json();
+    ok("isolation: each fetches its own snapshot of that day (A's has A's data, B's has B's)", fa.doc.data.tasks[0].title === "iso A" && fb.doc.data.tasks[0].title === "iso B");
+    // tokens that must be rejected
+    const good = iss.mint(UA), [th, tp, ts] = good.split(".");
+    const swapped = Buffer.from(JSON.stringify({ ...JSON.parse(Buffer.from(tp, "base64url").toString()), email: UB, sub: "test-forged" })).toString("base64url");
+    const bad = {
+      "forged signature (other key)": iss.mint(UA, { otherKey: true }), "wrong audience": iss.mint(UA, { aud: "someone-else" }), "wrong issuer": iss.mint(UA, { team: "evil.cloudflareaccess.com" }),
+      "expired": iss.mint(UA, { ttl: -300 }), "payload swapped to B, old signature": th + "." + swapped + "." + ts, "no signature": th + "." + tp + ".", "not a token": "abc"
+    };
+    for (const [name, t] of Object.entries(bad)) {
+      const x = await S("GET", { "cf-access-jwt-assertion": t }), y = await S("PUT", { "cf-access-jwt-assertion": t }, { baseVersion: 1, device: "x", doc: doc0("evil") }), z = await fetch(BASE3 + "/api/account", { method: "DELETE", headers: { "cf-access-jwt-assertion": t } });
+      ok("isolation: " + name + " -> 401 on GET, PUT and DELETE", x.status === 401 && y.status === 401 && z.status === 401, [x.status, y.status, z.status].join());
+    }
+    ok("isolation: a valid token for an email that is not allowed -> 403", (await S("GET", hd("stranger@example.com"))).status === 403);
+    const a2 = await (await S("GET", HA)).json(), b2 = await (await S("GET", HB)).json();
+    ok("isolation: rejected calls changed nothing", a2.version === 1 && a2.doc.data.tasks[0].title === "iso A" && b2.version === 1);
+    // A changes things: B is not affected
+    r = await S("PUT", HA, { baseVersion: 1, device: "a", doc: doc0("iso A v2") });
+    ok("isolation: A's second PUT -> version 2", (await r.json()).version === 2);
+    ok("isolation: A's PUT left B alone", (await (await S("GET", HB)).json()).version === 1);
+    // DELETE as A removes only A's rows
+    r = await fetch(BASE3 + "/api/account", { method: "DELETE", headers: { ...HA, origin: BASE3 } }); j = await r.json();
+    const sb2 = await (await fetch(BASE3 + "/api/sync/snapshots", { headers: HB })).json(), b3 = await (await S("GET", HB)).json();
+    ok("isolation: A's DELETE removes A's row and snapshot only", r.status === 200 && j.deleted.docs === 1 && j.deleted.snapshots === 1 && (await (await S("GET", HA)).json()).version === 0 && b3.version === 1 && b3.doc.data.tasks[0].title === "iso B" && sb2.snapshots.length === 1, JSON.stringify(j));
+    ok("isolation: the 'main' row and its snapshots are untouched by every per-user call", mainState() === mainBefore14, mainBefore14 + " -> " + mainState());
+    ok("isolation: A's set is the same after delete and a new PUT (stable label)", (await (await S("GET", HA)).json()).set === ga.set);
+  }
+
+  /* ---------- 15. 14.14: seeding (a new user's account gets the examples) ---------- */
+  {
+    const tD = iss.mint(UD);
+    const exN = (p) => p.evaluate(() => ["tasks", "notes", "goals", "projects", "bills"].map((c) => Fikro.state()[c].filter((x) => /^ex-/.test(x.id)).length).join());
+    const D1 = await device("D1", { base: BASE3, token: tD }); D1.page.on("dialog", (d) => d.accept());
+    ok("seeding: a fresh device of a new user syncs against an empty cloud", await settle(D1.page));
+    const cj = await (await fetch(BASE3 + "/api/sync", { headers: { "cf-access-jwt-assertion": tD } })).json();
+    const cloudEx = ["tasks", "notes", "goals", "projects", "bills"].map((c) => ((cj.doc && cj.doc.data[c]) || []).filter((x) => /^ex-/.test(x.id)).length).join();
+    ok("seeding: the new user's cloud copy now holds the examples (version 1)", cj.version === 1 && cloudEx === "4,2,1,1,1", cj.version + " " + cloudEx);
+    const D2 = await device("D2", { base: BASE3, token: tD }); D2.page.on("dialog", (d) => d.accept());
+    ok("seeding: a second fresh device of the same user syncs", await settle(D2.page));
+    const t1 = await D1.page.evaluate(() => Fikro.state().tasks.map((t) => t.id).sort().join()), t2 = await D2.page.evaluate(() => Fikro.state().tasks.map((t) => t.id).sort().join());
+    ok("seeding: D2 has the same examples as D1, no duplicates", (await exN(D2.page)) === "4,2,1,1,1" && t1 === t2 && new Set(t2.split(",")).size === t2.split(",").length, (await exN(D2.page)) + " | " + t1 + " | " + t2);
+    ok("seeding: D1 and D2 are not held (no switch for brand-new devices)", await D1.page.evaluate(() => !Fikro.sync().meta().hold && /^u-/.test(Fikro.sync().meta().set)) && await D2.page.evaluate(() => !Fikro.sync().meta().hold && /^u-/.test(Fikro.sync().meta().set)));
+    await D1.ctx.close(); await D2.ctx.close();
+  }
+
+  /* ---------- 16. 14.14: switch safety (shared server -> per-user server, same port so the devices keep their storage) ---------- */
+  {
+    const tE = iss.mint(UE), HE = { "cf-access-jwt-assertion": tE };
+    await stopDev(dev);
+    dev = await startDev(PORT3, [EMAIL, UA, UB, UD, UE].join(",")); // shared mode again
+    const W1 = await device("W1", { base: BASE3, token: tE }), W2 = await device("W2", { base: BASE3, token: tE });
+    for (const W of [W1, W2]) W.page.on("dialog", (d) => d.accept());
+    ok("switch: W1 and W2 sync with the shared copy", (await settle(W1.page)) && (await settle(W2.page)));
+    await syncNow(W1.page); await settle(W1.page); await syncNow(W2.page); await settle(W2.page);
+    const m1 = await W1.page.evaluate(() => Fikro.sync().meta());
+    ok("switch: they are on 'main' (label stored) with a version > 0", m1.set === "main" && m1.base > 0, JSON.stringify({ set: m1.set, base: m1.base }));
+    ok("switch: Settings shows 'Signed in as' for the shared-mode user", await W1.page.waitForFunction((e) => { const w = document.getElementById("sSyncWho"); return !!w && !w.hidden && w.textContent === "Signed in as " + e; }, { timeout: 15000 }, UE).then(() => true, () => false));
+    // a 14.11-14.13 device has no label: drop it on W2 and it must still count as 'main'
+    await W2.page.evaluate(() => { const m = JSON.parse(localStorage.getItem("fikro-sync-v1")); delete m.set; localStorage.setItem("fikro-sync-v1", JSON.stringify(m)); });
+    const mainShared = mainState();
+    const putsBefore = puts.length;
+    await stopDev(dev);
+    dev = await startDev(PORT3, [EMAIL, UA, UB, UD, UE].join(","), ["PER_USER=1"]);
+    // local-only edits made now (the first sync after the restart finds the switch before anything is sent)
+    await add(W1.page, "sw-w1-only", "TEST switch W1 only"); await add(W2.page, "sw-w2-only", "TEST switch W2 only");
+    const k1 = await ids(W1.page), k2 = await ids(W2.page);
+    const held = async (p) => { for (let i = 0; i < 10; i++) { if (await p.waitForFunction(() => Fikro.sync().status() === "switched", { timeout: 3000 }).then(() => true, () => false)) return true; await syncNow(p); } return false; };
+    await syncNow(W1.page); await syncNow(W2.page);
+    ok("switch: both devices go to status 'switched' (not 'gone', not an error)", (await held(W1.page)) && (await held(W2.page)));
+    const sw = (p) => p.evaluate(() => { const m = Fikro.sync().meta(); const g = (id) => document.getElementById(id); return { enabled: m.enabled, hold: m.hold, gone: m.gone, base: m.base, set: m.set, txt: Fikro.sync().text(), box: !g("sSyncSw").hidden, up: g("sSwUp").textContent, keep: g("sSwKeep").textContent, now: g("sSyncNow").disabled }; });
+    let s1 = await sw(W1.page), s2 = await sw(W2.page);
+    ok("switch: sync stays 'on' but held, with the new set label stored as hold", s1.enabled && s2.enabled && /^u-[0-9a-f]{16}$/.test(s1.hold) && s1.hold === s2.hold && !s1.gone && !s2.gone && s1.base === m1.base && s1.set === "main" && !s2.set && s2.base > 0, JSON.stringify([s1, s2]));
+    ok("switch: the message explains it and both buttons are shown", /separate cloud copy for each account/.test(s1.txt) && /new and empty/.test(s1.txt) && /nothing was uploaded/.test(s1.txt) && s1.box && s1.up === "Upload this device's data to my account" && s1.keep === "Keep it on this device only" && s1.now, JSON.stringify(s1));
+    ok("switch: every local item is still there on both devices", (await ids(W1.page)) === k1 && (await ids(W2.page)) === k2 && k1.includes("sw-w1-only") && k2.includes("sw-w2-only"));
+    ok("switch: nothing was sent (no PUT) and no per-user row was created", puts.length === putsBefore && qrows("SELECT id FROM docs WHERE id LIKE 'u:%' AND email = '" + UE + "'").length === 0 && (await (await fetch(BASE3 + "/api/sync", { headers: HE })).json()).version === 0, puts.length + " vs " + putsBefore);
+    ok("switch: 'main' row and snapshots unchanged by the switch", mainState() === mainShared);
+    await syncNow(W1.page); await sleep(500);
+    ok("switch: a later sync round stays held and still sends nothing", (await sw(W1.page)).hold === s1.hold && puts.length === putsBefore);
+    // (a) on W2: upload this device's data to the account
+    await W2.page.evaluate(() => document.getElementById("sSwUp").click()); // confirm() is auto-accepted
+    ok("switch (a): W2 syncs after 'Upload this device's data'", await settle(W2.page));
+    const e1 = await (await fetch(BASE3 + "/api/sync", { headers: HE })).json();
+    const e1ids = ((e1.doc && e1.doc.data.tasks) || []).map((t) => t.id);
+    ok("switch (a): the account's cloud copy now holds W2's items (incl. its own new one); W2 is on the new set and no longer held", e1.version >= 1 && /^u-/.test(e1.set) && e1ids.includes("sw-w2-only") && !e1ids.includes("sw-w1-only") && k2.split("|")[0].split(",").every((id) => e1ids.includes(id)) && (await W2.page.evaluate(() => { const m = Fikro.sync().meta(); return !m.hold && m.enabled && /^u-/.test(m.set); })), JSON.stringify({ v: e1.version, e1ids }));
+    ok("switch (a): nothing was deleted on W2", (await ids(W2.page)) === k2);
+    ok("switch (a): 'main' still unchanged", mainState() === mainShared);
+    // (b) on W1: its cloud is non-empty now, so the button says "Join"; keep it on this device only
+    await syncNow(W1.page);
+    s1 = await sw(W1.page);
+    ok("switch (b): W1 is still held, the cloud is non-empty so the button reads 'Join my account's cloud copy'", s1.hold === e1.set && s1.up === "Join my account's cloud copy" && /already has a cloud copy/.test(s1.txt) && s1.box, JSON.stringify(s1));
+    const cv = (await (await fetch(BASE3 + "/api/sync", { headers: HE })).json()).version, pN = puts.length;
+    await W1.page.evaluate(() => document.getElementById("sSwKeep").click());
+    s1 = await sw(W1.page);
+    ok("switch (b): sync is off on W1, nothing deleted, the cloud is not changed, nothing sent", !s1.enabled && !s1.hold && s1.set === e1.set && !s1.box && /kept/.test(s1.txt) && (await ids(W1.page)) === k1 && puts.length === pN && (await (await fetch(BASE3 + "/api/sync", { headers: HE })).json()).version === cv, JSON.stringify(s1));
+    await sleep(2500);
+    ok("switch (b): still nothing sent after a while (sync off)", puts.length === pN);
+    ok("switch (b): 'main' still unchanged", mainState() === mainShared);
+    // turning sync on later: the normal first sync (base 0) merges W1's items into the account's copy
+    await W1.page.evaluate(() => document.getElementById("sSyncOn").click());
+    ok("switch (b): turning sync on later syncs W1 into the account's copy", await settle(W1.page));
+    const e2 = await (await fetch(BASE3 + "/api/sync", { headers: HE })).json(), e2ids = e2.doc.data.tasks.map((t) => t.id);
+    ok("switch (b): the cloud now has both W1's and W2's items; main still unchanged", e2ids.includes("sw-w1-only") && e2ids.includes("sw-w2-only") && mainState() === mainShared, e2ids.join());
+    await syncNow(W2.page); await settle(W2.page);
+    ok("switch: W2 picks up W1's item; the same user, one account copy", (await W2.page.evaluate(() => Fikro.state().tasks.some((t) => t.id === "sw-w1-only"))));
+    // the 'gone' behaviour stays for a real deletion within one set
+    await fetch(BASE3 + "/api/account", { method: "DELETE", headers: { ...HE, origin: BASE3 } });
+    await syncNow(W2.page);
+    const g2 = await W2.page.waitForFunction(() => { const m = Fikro.sync().meta(); return !m.enabled && m.gone === 1; }, { timeout: 20000 }).then(() => true, () => false);
+    ok("switch: a real deletion (same set) still turns sync off with the 'deleted' message, not a switch", g2 && !(await W2.page.evaluate(() => Fikro.sync().meta().hold)) && /cloud data was deleted/.test(await W2.page.evaluate(() => Fikro.sync().text())));
+    await W1.ctx.close(); await W2.ctx.close();
   }
 
   ok("no page errors", errors.length === 0, errors.join(" | "));
