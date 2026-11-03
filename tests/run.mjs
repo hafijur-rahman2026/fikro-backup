@@ -87,10 +87,12 @@ try {
     const miss = keys.filter((re) => !re.test(src)).map(String);
     ok("F13: storage keys, sync doc 'app: fikro' and window.Fikro unchanged in app.js", miss.length === 0, miss.join(" "));
     const sw = fs.readFileSync(path.join(ROOT, "site/sw.js"), "utf8");
-    ok("version: sw.js cache is fikro-v14.14 and keeps the legal pages", /const CACHE = "fikro-v14\.14"/.test(sw) && /"privacy", "terms", "delete-account"/.test(sw));
+    ok("version: sw.js CACHE is fikro-b15 (not the old fikro-v14.14), keeps the legal pages and the old-cache cleanup", /const CACHE = "fikro-b15"/.test(sw) && !/fikro-v14/.test(sw) && /"privacy", "terms", "delete-account"/.test(sw) && /k !== CACHE/.test(sw), (sw.match(/.*caches\.keys.*/) || [""])[0]);
     const html = fs.readFileSync(path.join(ROOT, "site/index.html"), "utf8");
-    ok("version: no v14.13 left in index.html", !/14\.13/.test(html) && /v14\.14/.test(html));
-    ok("version: APP_VERSION 14.14 / APP_BUILT 2026-11-03", /const APP_VERSION = "14\.14", APP_BUILT = "2026-11-03"/.test(src));
+    ok("version: no 14.13 / 14.14 / js-ver chip / v1 chip in index.html; one .js-verfull, after the legal links", !/14\.1[34]/.test(html) && !/js-ver"|js-ver /.test(html) && !/x-ver"|x-ver /.test(html) && (html.match(/js-verfull/g) || []).length === 1 && html.indexOf("js-verfull") > html.indexOf('id="sDelAcct"'));
+    ok("version: APP_VERSION 1.0.0-beta / APP_BUILD 15 / APP_BUILT 2026-11-03", /const APP_VERSION = "1\.0\.0-beta", APP_BUILD = 15, APP_BUILT = "2026-11-03"/.test(src));
+    ok("version: nothing parses or compares the version string (build number only)", !/parseFloat\(APP_VERSION|parseInt\(APP_VERSION|Number\(APP_VERSION|\+APP_VERSION|APP_VERSION\s*[<>]/.test(src));
+    ok("version: DATA_VERSION is still 7", /const DATA_VERSION = 7\b/.test(src), (src.match(/.*DATA_VERSION =.*/) || [""])[0]);
   }
   // reset to empty for the browser tests
   execFileSync(WR, ["d1", "execute", "fikro-preview-db", "--local", "--persist-to", TMP, "--command", "DELETE FROM docs; DELETE FROM snapshots;"], { cwd: ROOT, stdio: "pipe" });
@@ -115,8 +117,8 @@ try {
   const fixture = fs.readFileSync(path.join(ROOT, "tests/fixtures/test-backup.json"), "utf8");
 
   const A = await device("A");
-  ok("boot A (empty storage): example data + v14.14", await A.page.evaluate(() => Fikro.release === "14.14" && Fikro.state().tasks.length > 0 && Fikro.state().tasks.every((t) => /^ex-/.test(t.id))
-    && document.querySelector(".js-ver").textContent === "v14.14" && /14\.14/.test(document.querySelector(".js-verfull").textContent)));
+  ok("boot A (empty storage): example data + 1.0.0-beta (build 15)", await A.page.evaluate(() => Fikro.release === "1.0.0-beta" && Fikro.build === 15 && Fikro.version === 14 && Fikro.state().tasks.length > 0 && Fikro.state().tasks.every((t) => /^ex-/.test(t.id))
+    && !document.querySelector(".js-ver") && /1\.0\.0-beta \(build 15\)/.test(document.querySelector(".js-verfull").textContent)));
   ok("A: Settings shows 'Signed in as' with the test email", await A.page.waitForFunction((e) => { const w = document.getElementById("sSyncWho"); return !!w && !w.hidden && w.textContent === "Signed in as " + e; }, { timeout: 15000 }, EMAIL).then(() => true, () => false), await A.page.evaluate(() => document.getElementById("sSyncWho").outerHTML));
   ok("A: empty cloud, first sync ok", await settle(A.page));
   A.page.on("dialog", (d) => d.accept());
@@ -741,6 +743,78 @@ try {
     const g2 = await W2.page.waitForFunction(() => { const m = Fikro.sync().meta(); return !m.enabled && m.gone === 1; }, { timeout: 20000 }).then(() => true, () => false);
     ok("switch: a real deletion (same set) still turns sync off with the 'deleted' message, not a switch", g2 && !(await W2.page.evaluate(() => Fikro.sync().meta().hold)) && /cloud data was deleted/.test(await W2.page.evaluate(() => Fikro.sync().text())));
     await W1.ctx.close(); await W2.ctx.close();
+  }
+
+  /* ---------- 17. 1.0.0-beta: version only in the Settings footer; toasts wrap; 14.x installs load unchanged ---------- */
+  {
+    const VER_RE = /14\.|1\.0\.0|\bv\d/;
+    // the server running now is BASE3 (PER_USER=1, restarted in section 16); a fresh context keeps its storage apart from earlier sections
+    const ctx = await browser.createBrowserContext(); const page = await ctx.newPage();
+    await page.setCookie({ name: "CF_Authorization", value: iss.mint(UA), domain: "127.0.0.1", path: "/" });
+    page.on("pageerror", (e) => errors.push("V: " + e.message));
+    // an install saved by 14.x: same key, schema 7, one task
+    const old14 = JSON.stringify({ app: "fikro", version: 7, saved: "2026-11-02T10:00:00.000Z", tasks: [{ id: "old-1", title: "Saved by 14.14", pri: "p2", due: "2026-11-05", done: false }], notes: [], tags: [], log: [], goals: [], projects: [], plans: [], bills: [] });
+    await page.evaluateOnNewDocument((raw) => { try { if (location.protocol !== "http:") return; if (!localStorage.getItem("fikro-seeded-v")) { localStorage.setItem("fikro-data-v1", raw); localStorage.setItem("fikro-seeded-v", "1"); } } catch (e) {} }, old14);
+    const open = async (vp) => { await page.setViewport(vp); await page.goto(BASE3 + "/", { waitUntil: "load" }); await page.waitForFunction(() => window.Fikro && Fikro.sync()); await sleep(400); };
+    const topText = () => page.evaluate(() => {
+      const vis = (el) => getComputedStyle(el).display !== "none" && getComputedStyle(el).visibility !== "hidden" && el.getClientRects().length > 0;
+      return Array.from(document.querySelectorAll("#hero .x-scenic__bar, .x-brand, #deskSide, #deskRail, header")).filter(vis).map((e) => e.innerText || e.textContent).join(" | ");
+    });
+    await open({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    const t1 = await topText();
+    ok("1.0.0: phone header/top bar shows no version text", /BIRDSVEE/i.test(t1) && !VER_RE.test(t1), t1.slice(0, 200));
+    ok("1.0.0: a stored 14.x install loads unchanged (same task, same key, schema 7)", await page.evaluate(() => { const s = JSON.parse(localStorage.getItem("fikro-data-v1")); return Fikro.state().tasks.some((t) => t.id === "old-1" && t.title === "Saved by 14.14") && s.version === 7 && s.app === "fikro"; }));
+    await open({ width: 1366, height: 768, deviceScaleFactor: 1 });
+    const t2 = await topText();
+    ok("1.0.0: desktop 1366x768 header/top bar/sidebar/rail show no version text", /BIRDSVEE/i.test(t2) && !VER_RE.test(t2), t2.slice(0, 200));
+    await open({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    await page.evaluate(() => document.querySelector(".js-settings").click()); await sleep(400);
+    const foot = await page.evaluate(() => {
+      const sh = document.getElementById("settings"), f = sh.querySelector(".js-verfull"), kids = Array.from(sh.children).filter((e) => !e.hidden && getComputedStyle(e).display !== "none");
+      const cs = getComputedStyle(f.parentElement);
+      return { txt: f.textContent, last: kids[kids.length - 1] === f.parentElement, n: sh.querySelectorAll(".js-verfull").length, fs: cs.fontSize, ta: cs.textAlign, top: sh.querySelector("h2").nextElementSibling && sh.querySelector("h2").nextElementSibling.textContent };
+    });
+    ok("1.0.0: Settings footer 'BirdsVee 1.0.0-beta (build 15)', last item, 12px centered", /^BirdsVee 1\.0\.0-beta \(build 15\) · updated 3 Nov 2026$/.test(foot.txt) && foot.last && foot.n === 1 && foot.fs === "12px" && foot.ta === "center", JSON.stringify(foot));
+    ok("1.0.0: no version line under the Settings title", !/1\.0\.0|14\.|build/.test(foot.top || ""), foot.top);
+    // WCAG AA (4.5:1) for the footer colour on the sheet background, light and dark
+    const seen = {};
+    for (const theme of ["light", "dark"]) {
+      await page.evaluate((t) => document.querySelector('#sTheme button[data-v="' + t + '"]').click(), theme); await sleep(300);
+      const cr = await page.evaluate(() => {
+        const lum = (c) => { const m = c.match(/[\d.]+/g).map(Number); const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(m[0]) + 0.7152 * f(m[1]) + 0.0722 * f(m[2]); };
+        const el = document.querySelector(".x-verfoot"); let bg = el, b = "rgba(0, 0, 0, 0)";
+        while (bg && (b = getComputedStyle(bg).backgroundColor, /rgba\(.*, 0\)$|transparent/.test(b))) bg = bg.parentElement;
+        const a = lum(getComputedStyle(el).color), z = lum(b || "rgb(255,255,255)"); return { r: (Math.max(a, z) + 0.05) / (Math.min(a, z) + 0.05), b, c: getComputedStyle(el).color, bl: z, theme: document.documentElement.getAttribute("data-theme"), stored: localStorage.getItem("fikro-theme") };
+      });
+      seen[theme] = cr;
+      ok("1.0.0: footer contrast >= 4.5 (" + theme + "), theme really applied", cr.r >= 4.5 && cr.theme === theme && cr.stored === theme, JSON.stringify(cr));
+    }
+    ok("1.0.0: dark theme really differs: dark sheet background, colours differ from light", seen.dark.bl < 0.2 && seen.light.bl > 0.5 && seen.dark.c !== seen.light.c && seen.dark.b !== seen.light.b, JSON.stringify(seen));
+    await page.evaluate(() => { Fikro.setLang("bn"); }); await sleep(300);
+    const bnTxt = await page.evaluate(() => document.querySelector(".js-verfull").textContent);
+    ok("1.0.0: Bangla footer", /^BirdsVee ১\.০\.০-বিটা \(বিল্ড ১৫\) · আপডেট ৩ নভেম্বর ২০২৬$/.test(bnTxt), bnTxt);
+    await page.evaluate(() => { Fikro.setLang("en"); }); await sleep(200);
+    // toast: the data-set switch message wraps, never truncated, action button inside the viewport
+    for (const vp of [{ width: 390, height: 844 }, { width: 320, height: 640 }, { width: 1366, height: 800 }]) {
+      await open({ ...vp, deviceScaleFactor: 2, isMobile: vp.width < 600, hasTouch: vp.width < 600 });
+      for (const lang of ["en", "bn"]) {
+        const r = await page.evaluate((l) => {
+          Fikro.setLang(l);
+          const en = "Your cloud copy is now separate for each account. Open Settings to choose what to do with this device's data.";
+          const bn = "এখন প্রতিটি অ্যাকাউন্টের ক্লাউড কপি আলাদা। এই ডিভাইসের ডেটা নিয়ে কী করবেন তা সেটিংসে বেছে নিন।";
+          Fikro.toast(l === "bn" ? bn : en, l === "bn" ? "সেটিংস খুলুন" : "Open Settings", () => {}, 60000);
+          return new Promise((res) => setTimeout(() => {
+            const m = document.getElementById("toastMsg"), b = document.getElementById("toastAct"), t = document.getElementById("toast"), br = b.getBoundingClientRect(), tr = t.getBoundingClientRect(), lh = parseFloat(getComputedStyle(m).lineHeight) || 18;
+            res({ sw: m.scrollWidth, cw: m.clientWidth, sh: m.scrollHeight, ch: m.clientHeight, lines: Math.round(m.getBoundingClientRect().height / lh), btn: [br.left, br.right, br.top, br.bottom], tr: [tr.left, tr.right], W: innerWidth, H: innerHeight, ell: getComputedStyle(m).textOverflow });
+          }, 500));
+        }, lang);
+        ok("toast " + vp.width + "x" + vp.height + " " + lang + ": text not truncated, 1-3 lines (4 on 320px), action button in the viewport", r.sw <= r.cw && r.sh <= r.ch + 1 && r.lines <= (r.W < 360 ? 4 : 3) && r.ell !== "ellipsis" && r.btn[0] >= 0 && r.btn[1] <= r.W && r.btn[1] <= r.tr[1] &&r.btn[2] >= 0 && r.btn[3] <= r.H && r.tr[0] >= 0 && r.tr[1] <= r.W, JSON.stringify(r));
+      }
+      // a short toast stays a single line
+      const one = await page.evaluate(() => { Fikro.toast("Saved", "Undo", () => {}, 60000); return new Promise((res) => setTimeout(() => { const m = document.getElementById("toastMsg"); res(m.getBoundingClientRect().height < 30 && m.scrollWidth <= m.clientWidth); }, 400)); });
+      ok("toast " + vp.width + ": a short toast stays on one line", one);
+    }
+    await ctx.close();
   }
 
   ok("no page errors", errors.length === 0, errors.join(" | "));

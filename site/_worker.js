@@ -1,4 +1,4 @@
-/* Fikro server (Cloudflare Pages, advanced mode). v14.14, 3 Nov 2026.
+/* Fikro server (Cloudflare Pages, advanced mode). 1.0.0-beta (build 15), 3 Nov 2026.
    - /api/sync           GET latest copy, PUT a new copy (optimistic: baseVersion must match)
    - /api/sync/snapshots GET list of daily snapshots (last 30 days)
    - /api/sync/snapshot?day=YYYY-MM-DD  GET one snapshot (for a manual restore)

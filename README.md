@@ -14,7 +14,13 @@ Keep this repo PRIVATE: `archive/` holds the page saved from the live app and ma
 | `archive/` | The v14.10 page as saved from the live site on 2 Nov 2026 (reference only) |
 | `docs/DEPLOY.md` | Preview and go-live steps |
 
+## Versioning
+- **User-facing version:** semver, `APP_VERSION` in `site/js/app.js` (now `1.0.0-beta`; `1.0.0` at the Play Store launch). It is shown only as small text at the very bottom of Settings, for support. It is not in the header or sidebar.
+- **Internal build number:** `APP_BUILD` (now `15`, continues after 14.14; next 16, 17, ...). Code compares only this, never the version string. The service worker cache is `fikro-b<build>` (`CACHE` in `site/sw.js`), so every new build must bump both and gets a different cache name.
+- `window.Fikro.release` = version string, `window.Fikro.build` = build number. `window.Fikro.version` (14) is the old numeric API field and stays. Exports add `appVersion` and `build` (additive). `DATA_VERSION` (7) and the storage keys are the data schema and do not follow the app version.
+
 ## Versions
+- **1.0.0-beta (build 15)** (3 Nov 2026): versioning scheme changed; version hidden from the UI except the Settings footer.
 - **14.11** (branch `cloud-sync`, 2 Nov 2026): source split out of the saved page (no Hark dependency), automatic cloud sync, new service worker and manifest.
 - **14.10** (live, 13 Oct 2026): built by Hark; source only in `archive/Fikro.html`.
 

@@ -2537,7 +2537,7 @@
   $("pArch").onclick = () => { const p = editingProj; if (!p) return; closers.projSheet(false); planToBin("project", p, "archive"); };
 
   /* ================= Settings: theme, start, week, backup ================= */
-  function backupJSON() { return JSON.stringify(serialise({ exported: new Date().toISOString(), schema: SCHEMA_DOC }), null, 2); }
+  function backupJSON() { return JSON.stringify(serialise({ exported: new Date().toISOString(), appVersion: APP_VERSION, build: APP_BUILD, schema: SCHEMA_DOC }), null, 2); }
   // v7: the file export carries every note image as base64 (asks first when that makes the file large).
   function exportBackup() {
     const st = imgStats(), done = (imgs) => saveBackupFile(imgs);
@@ -2548,7 +2548,7 @@
     return exportImages().then((m) => { done(m); return true; });
   }
   function saveBackupFile(imgs) {
-    const json = imgs && Object.keys(imgs).length ? JSON.stringify(serialise({ exported: new Date().toISOString(), schema: SCHEMA_DOC, images: imgs }), null, 2) : backupJSON();
+    const json = imgs && Object.keys(imgs).length ? JSON.stringify(serialise({ exported: new Date().toISOString(), appVersion: APP_VERSION, build: APP_BUILD, schema: SCHEMA_DOC, images: imgs }), null, 2) : backupJSON();
     const blob = new Blob([json], { type: "application/json" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "birdsvee-backup-" + todayIso() + ".json";
     document.body.appendChild(a); a.click(); a.remove();
@@ -5816,10 +5816,12 @@
     en: ["Morning brief", "<p>Once a day, the first time you open BirdsVee after your brief time, you get a short summary of the day: Top 3, timed tasks, what else is due, overdue tasks, payments and shopping lists.</p><ul><li><b>Change the time or turn it off:</b> Settings → Tasks &amp; Deen → Morning brief.</li><li><b>Open it any time:</b> the ☀ button on Today, or press <b>B</b>.</li><li><b>Reminder when BirdsVee is closed:</b> Settings → Add daily reminder to calendar. Its alert opens the brief.</li><li>Tap a task in the brief to edit it. <b>Move all to today</b> brings overdue tasks forward.</li></ul>"],
     bn: ["সকালের ব্রিফ", "<p>প্রতিদিন ব্রিফের সময়ের পরে প্রথমবার BirdsVee খুললে দিনের ছোট সারাংশ পাবেন: সেরা ৩, সময় দেওয়া কাজ, আজ আর যা আছে, বাকি পড়া কাজ, পেমেন্ট আর বাজারের লিস্ট।</p><ul><li><b>সময় বদলাতে বা বন্ধ করতে:</b> সেটিংস → কাজ ও দ্বীন → সকালের ব্রিফ।</li><li><b>যেকোনো সময় খুলুন:</b> আজ স্ক্রিনের ☀ বাটন, বা <b>B</b> চাপুন।</li><li><b>BirdsVee বন্ধ থাকলেও মনে করাতে:</b> সেটিংস → ক্যালেন্ডারে প্রতিদিনের রিমাইন্ডার যোগ করুন। অ্যালার্টয় ট্যাপ করলে ব্রিফ খুলবে।</li><li>ব্রিফে কোনো কাজে ট্যাপ করলে এডিট করা যায়। <b>সব আজকে আনুন</b> বাকি কাজগুলো আজকে নিয়ে আসে।</li></ul>"] });
 
-  // one source of truth: the version number below fills every .js-ver / .js-verfull in the UI
-  const APP_VERSION = "14.14", APP_BUILT = "2026-11-03";
-  $$(".js-ver").forEach((e) => { e.textContent = "v" + APP_VERSION; });
-  const paintVer = () => $$(".js-verfull").forEach((e) => { const bn = settings.lang === "bn"; e.textContent = bn ? "BirdsVee ভার্সন " + bnDigits(APP_VERSION) + " · আপডেট " + bnDigits(APP_BUILT) : "BirdsVee version " + APP_VERSION + " · updated " + new Date(APP_BUILT + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }); });
+  // one source of truth for the version; it is shown only at the bottom of Settings (.js-verfull), as small muted text.
+  // APP_VERSION is the user-facing semver (1.0.0 at launch); APP_BUILD is the internal counter (continues after 14.14) and the
+  // only number code may compare. sw.js CACHE = "fikro-b" + APP_BUILD.
+  const APP_VERSION = "1.0.0-beta", APP_BUILD = 15, APP_BUILT = "2026-11-03";
+  const BN_MON = ["জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"];
+  const paintVer = () => $$(".js-verfull").forEach((e) => { const bn = settings.lang === "bn", d = new Date(APP_BUILT + "T12:00:00"); e.textContent = bn ? "BirdsVee " + bnDigits(APP_VERSION).replace("beta", "বিটা") + " (বিল্ড " + bnDigits(String(APP_BUILD)) + ") · আপডেট " + bnDigits(d.getDate() + " ") + BN_MON[d.getMonth()] + " " + bnDigits(String(d.getFullYear())) : "BirdsVee " + APP_VERSION + " (build " + APP_BUILD + ") · updated " + d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }); });
   paintVer();
   function doneGroups() {
     const T = todayIso(), Y = addDays(T, -1), W = addDays(T, -6), g = { today: [], yesterday: [], week: [], older: [] };
@@ -6380,7 +6382,7 @@
     return { run, scan, merge: (doc) => merge(doc, true), onSaved, paint, status: () => status, meta: () => (loadMeta(), JSON.parse(JSON.stringify(meta))), buildDoc, text: () => text(), localReset, openSnaps, restoreSnap, deleteCloud };
   })();
   window.Fikro = {
-    version: 14, doneGroups, openDone, release: APP_VERSION, APP_BUILT, splitSteps, stepsFromPaste, briefData, briefSummary, openBrief, maybeBrief, briefIcs, parseListLine, lstNormQty, lstQtyNum, openHelp, HELP, parseListItem, listTotals, normList, renderLists, openList, closeList, newList, addListItems, listText, uiStyle, setStyle, iconize, setLang, lang, bnText, dhakaNow, nextPrayer, CATS: CATS.slice(), SCENES: SCENES.slice(), periodOf, greetingFor, bgUrl, parse: parseQuick, nextDue, streak, groupOf, normalise,
+    version: 14, doneGroups, openDone, release: APP_VERSION, build: APP_BUILD, APP_BUILT, splitSteps, stepsFromPaste, briefData, briefSummary, openBrief, maybeBrief, briefIcs, parseListLine, lstNormQty, lstQtyNum, openHelp, HELP, parseListItem, listTotals, normList, renderLists, openList, closeList, newList, addListItems, listText, uiStyle, setStyle, iconize, setLang, lang, bnText, dhakaNow, nextPrayer, CATS: CATS.slice(), SCENES: SCENES.slice(), periodOf, greetingFor, bgUrl, parse: parseQuick, nextDue, streak, groupOf, normalise,
     storage: () => (persistent ? "local" : "memory"), state: () => state, settings: () => settings,
     reorder: (id, beforeId) => { const r = reorder(id, beforeId); renderAll(); return r; },
     complete: (id) => { const t = findTask(id); return t ? completeTask(t, null) : null; },
@@ -6405,8 +6407,8 @@
     backupWithImages: () => exportImages().then((m) => JSON.parse(JSON.stringify(serialise({ images: m })))), openViewer: (noteId, i) => openViewer(findNote(noteId), i), openBillSheet: (id) => openBillSheet(id ? findBill(id) : null),
     pinFilter: (k) => applyPinChip(k), renderPinChips,
     // v8
-    addShared, errLog, swUpdate: () => swUpdate, swResume, nearEdge, appBadge,
+    addShared, errLog, toast, swUpdate: () => swUpdate, swResume, nearEdge, appBadge,
     // v14.11
-    sync: () => syncApi, exportJSON: () => JSON.stringify(serialise({ exported: new Date().toISOString(), schema: SCHEMA_DOC })), importJSON: (txt, mode) => importText(txt, mode || "replace")
+    sync: () => syncApi, exportJSON: () => JSON.stringify(serialise({ exported: new Date().toISOString(), appVersion: APP_VERSION, build: APP_BUILD, schema: SCHEMA_DOC })), importJSON: (txt, mode) => importText(txt, mode || "replace")
   };
 })();

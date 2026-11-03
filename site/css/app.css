@@ -287,10 +287,10 @@
       .x-saved { font: var(--type-caption); color: var(--text-secondary); white-space: nowrap; text-align: right; }
 
       /* Toast + confetti */
-      .x-toast { position: fixed; left: 50%; bottom: calc(var(--nav-h) + 86px + env(safe-area-inset-bottom)); transform: translate(-50%, 16px); opacity: 0; pointer-events: none; z-index: 40; display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 32px); background: var(--fill-primary); color: var(--text-primary-on); padding: 10px 16px; border-radius: var(--r-pill); font: var(--type-label); transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out); box-shadow: var(--hark-shadow); }
+      .x-toast { position: fixed; left: 50%; bottom: calc(var(--nav-h) + 86px + env(safe-area-inset-bottom)); transform: translate(-50%, 16px); opacity: 0; pointer-events: none; z-index: 40; display: flex; align-items: center; gap: 14px; width: max-content; max-width: calc(100vw - 32px); background: var(--fill-primary); color: var(--text-primary-on); padding: 10px 16px; border-radius: var(--r-pill); font: var(--type-label); transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out); box-shadow: var(--hark-shadow); }
       .x-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
       .x-toast.is-on.has-act { pointer-events: auto; }
-      .x-toast span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .x-toast span { min-width: 0; overflow-wrap: anywhere; white-space: normal; line-height: 1.35; } /* wraps to 2-3 lines, never truncated */
       .x-toast button { border: 0; background: none; color: light-dark(#5ee0a5, #087a4b); font: var(--type-label); min-height: 36px; padding: 0 6px; margin: -8px -6px; text-transform: uppercase; letter-spacing: 0.04em; }
       .x-fx { position: fixed; inset: 0; pointer-events: none; z-index: 50; overflow: hidden; }
       .x-fx i { position: absolute; left: 50%; top: 42%; width: 8px; height: 12px; border-radius: 2px; opacity: 0; animation: x-conf 1300ms cubic-bezier(0.2, 0.7, 0.3, 1) forwards; }
@@ -714,7 +714,12 @@
       /* Fixes folded in from the hosted v6 preview: readable headings over scenes, AA danger red, 44 px toast action */
       :root { --danger: light-dark(#b42318, #ff8a80); }
       .x-btn2--danger { color: var(--danger); border-color: currentColor; }
-      .x-toast button { min-height: 44px; min-width: 44px; margin: -10px -8px -10px 0; padding: 0 10px; }
+      .x-toast button { min-height: 44px; min-width: 44px; margin: -10px 0; padding: 0 10px; flex: 0 0 auto; white-space: nowrap; }
+      @media (max-width: 480px) {
+        .x-toast.has-act { flex-wrap: wrap; border-radius: 22px; row-gap: 0; }
+        .x-toast.has-act span { flex: 1 1 100%; }
+        .x-toast.has-act button { margin: 0 -6px -10px auto; }
+      }
       .has-bg .x-sec__h b, .has-bg .x-day, .has-bg .x-done-sec summary b, .has-bg .x-view > .x-sec > .x-subh, .has-bg #remWrap .x-subh {
         flex: 0 1 auto; margin-right: auto; width: fit-content; padding: 3px 10px; border-radius: var(--r-pill); background: rgb(0 0 0 / 0.6); color: #fff; text-shadow: none;
         -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
@@ -1052,7 +1057,7 @@
       :root.is-hark .x-grab { background: var(--hk-ink3); opacity: 0.6; }
       :root.is-hark .x-scrim { background: light-dark(rgb(30 45 70 / 0.22), rgb(0 0 0 / 0.5)); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
       :root.is-hark .x-input, :root.is-hark .x-smart { border-radius: 18px; background: var(--hk-card); border-color: var(--hk-line); }
-      :root.is-hark .x-toast { background: var(--hk-ink); color: var(--hk-on-ink); border-radius: 999px; }
+      :root.is-hark .x-toast { background: var(--hk-ink); color: var(--hk-on-ink); border-radius: 22px; }
       :root.is-hark .x-scene-only { display: none !important; }
       :root.is-hark dialog, :root.is-hark .x-dialog { border-radius: 28px; }
       :root.is-hark .x-banner { border-radius: 24px; box-shadow: none; background: var(--hk-card); }
@@ -1209,9 +1214,7 @@
       .x-briefset { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 6px; }
       .x-briefset a { text-decoration: none; display: inline-flex; align-items: center; }
       .x-bsec h3 .x-deen__ic, .x-bprayer .x-deen__ic { width: 18px; height: 18px; min-width: 0; margin: 0; padding: 0; background: none; box-shadow: none; display: inline-grid; place-items: center; font-size: 15px; color: inherit; }
-      .x-ver { margin-left: 2px; padding: 1px 7px; border-radius: 999px; font-size: 11px; letter-spacing: 0.02em; text-transform: none; background: rgb(255 255 255 / 0.55); color: var(--text-secondary); text-shadow: none; }
-      :root[data-theme="dark"] .x-ver { background: rgb(255 255 255 / 0.12); }
-      .x-verline { margin: -2px 0 12px; text-align: center; font-size: var(--size-meta, 13px); color: var(--text-secondary); }
+      .x-verfoot { margin: 4px 2px 8px; text-align: center; font-size: 12px; line-height: 1.4; color: var(--text-secondary); } /* version: last line of Settings */
       /* 14.3 smoother navigation: slide runs on the compositor after the first frame */
       .x-view.x-pre { opacity: 0; }
       .x-view.in-r, .x-view.in-l { animation-duration: 200ms; will-change: transform, opacity; }
@@ -1257,11 +1260,11 @@
          (and the page) past the right edge. Icons never shrink; the wordmark tightens, then ellipsizes. */
       .x-scenic__bar { min-width: 0; max-width: 100%; }
       .x-scenic__bar > .x-brand { min-width: 0; flex: 0 1 auto; white-space: nowrap; }
-      .x-scenic__bar > .x-brand > span:not(.x-ver) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-      .x-scenic__bar > .x-brand > .x-ver, .x-scenic__bar > .x-icon { flex: none; }
-      @media (max-width: 430px) { .x-scenic__bar > .x-brand > span:not(.x-ver), :root.is-hark .x-hero .x-brand { letter-spacing: 0.08em; } .x-scenic__bar > .x-brand > .x-ver { display: none; } } /* version: Settings */
+      .x-scenic__bar > .x-brand > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+      .x-scenic__bar > .x-icon { flex: none; }
+      @media (max-width: 430px) { .x-scenic__bar > .x-brand > span, :root.is-hark .x-hero .x-brand { letter-spacing: 0.08em; } }
       @media (max-width: 379px) { .x-scenic__bar { gap: 6px; } .x-scenic__bar > .x-brand { gap: 6px; } }
-      @media (max-width: 339px) { .x-scenic__bar > .x-brand > span:not(.x-ver) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } }
+      @media (max-width: 339px) { .x-scenic__bar > .x-brand > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } }
 
       /* 14.12 Settings > Cloud sync: restore from a daily snapshot */
       .x-snapbox { display: grid; gap: 8px; margin-top: 4px; }
