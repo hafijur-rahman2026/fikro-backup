@@ -5819,7 +5819,7 @@
   // one source of truth for the version; it is shown only at the bottom of Settings (.js-verfull), as small muted text.
   // APP_VERSION is the user-facing semver (1.0.0 at launch); APP_BUILD is the internal counter (continues after 14.14) and the
   // only number code may compare. sw.js CACHE = "fikro-b" + APP_BUILD.
-  const APP_VERSION = "1.0.0-beta", APP_BUILD = 16, APP_BUILT = "2026-11-03";
+  const APP_VERSION = "1.0.0-beta", APP_BUILD = 17, APP_BUILT = "2026-11-03";
   const BN_MON = ["জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"];
   const paintVer = () => $$(".js-verfull").forEach((e) => { const bn = settings.lang === "bn", d = new Date(APP_BUILT + "T12:00:00"); e.textContent = bn ? "BirdsVee " + bnDigits(APP_VERSION).replace("beta", "বিটা") + " (বিল্ড " + bnDigits(String(APP_BUILD)) + ") · আপডেট " + bnDigits(d.getDate() + " ") + BN_MON[d.getMonth()] + " " + bnDigits(String(d.getFullYear())) : "BirdsVee " + APP_VERSION + " (build " + APP_BUILD + ") · updated " + d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }); });
   paintVer();

@@ -1296,6 +1296,8 @@
         .x-side :focus-visible, .x-rail :focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; }
 
         .x-nav, .x-fab { display: none !important; }
+        /* build 17: the sidebar already carries the brand, so the hero bar drops its duplicate (the .grow spacer keeps the icons at the right) */
+        :root:root .x-scenic__bar > .x-brand { display: none; }
         :root:root .x-app { max-width: 860px; padding-bottom: 72px; }
         :root:root .x-toast { bottom: 28px; }
 
